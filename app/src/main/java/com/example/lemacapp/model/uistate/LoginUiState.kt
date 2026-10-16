@@ -1,0 +1,11 @@
+package com.example.lemacapp.model.uistate
+
+import com.example.lemacapp.model.Usuario
+
+data class LoginUiState(
+    val alias: String = "",
+    val isLoading: Boolean = false,
+    val isSuccess: Boolean = false,
+    val userLoggedIn: Usuario? = null,
+    val errorMessage: String? = null
+)
