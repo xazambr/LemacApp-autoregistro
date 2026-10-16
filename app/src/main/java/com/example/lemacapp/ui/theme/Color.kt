@@ -2,10 +2,19 @@ package com.example.lemacapp.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+// Paleta Principal
+val SoftBackground = Color(0xFFFDFBF7)
+val CardBackground = Color(0xFFFFFFFF)
+val PrimaryAccent = Color(0xFFD98A52)     // Naranja / Terracota
+val SecondaryText = Color(0xFF8C7A6B)     // Gris / Café suave
+val PrimaryText = Color(0xFF2B2927)       // Texto oscuro principal
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+// Colores de estado / acentos por Ámbito
+val NeurodesarrolloBg = Color(0xFFE8F0FE)
+val DbtBg = Color(0xFFF3E8FF)
+val AnimoBg = Color(0xFFFFEAD5)
+val ImpulsosBg = Color(0xFFFFE2E2)
+
+// Colores del sistema
+val ErrorRed = Color(0xFFB00020)
+val SurfaceBorder = Color(0xFFE8E4DF)
