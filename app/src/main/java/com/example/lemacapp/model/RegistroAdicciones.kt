@@ -17,8 +17,8 @@ import androidx.room.PrimaryKey
 )
 data class RegistroAdicciones(
     @PrimaryKey val idRegistro: Long,
-    val nivelImpulsoCraving: Int, // Ej: escala 1 a 10
-    val desencadenante: String,
-    val accionProtectora: String,
-    val estadoObjetivoPrueba: String
+    val nivelCraving: Int,             // Escala de 1 a 10
+    val desencadenante: String,        // Ej. Estrés, lugar, persona, anuncio
+    val accionProtectora: String,      // Ej. Pausa de respiración, distracción, llamada a contacto
+    val notaOpcional: String? = null
 )
