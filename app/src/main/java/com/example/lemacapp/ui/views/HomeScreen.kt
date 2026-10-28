@@ -1,259 +1,196 @@
 package com.example.lemacapp.ui.views
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.lemacapp.ui.theme.AnimoBg
-import com.example.lemacapp.ui.theme.DbtBg
-import com.example.lemacapp.ui.theme.ImpulsosBg
-import com.example.lemacapp.ui.theme.NeurodesarrolloBg
-import com.example.lemacapp.ui.theme.PrimaryAccent
-import com.example.lemacapp.ui.theme.SecondaryText
 import com.example.lemacapp.viewmodel.HomeViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
-    userName: String,
-    viewModel: HomeViewModel = viewModel(),
-    onCategoryClick: (String) -> Unit = {}
+    homeViewModel: HomeViewModel = viewModel(),
+    onNavegarAAnimo: () -> Unit = {},
+    onNavegarAHistorial: () -> Unit = {},
+    onNavegarANeurodesarrollo: () -> Unit = {},
+    onNavegarADBT: () -> Unit = {},
+    onNavegarAAdicciones: () -> Unit = {}
 ) {
-    LaunchedEffect(userName) {
-        viewModel.initUser(userName)
-    }
-
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
 
     Scaffold(
-        bottomBar = { BottomNavigationBar() },
-        containerColor = MaterialTheme.colorScheme.background
+        topBar = {
+            TopAppBar(
+                title = { Text("Lemac DataLab", fontWeight = FontWeight.Bold) },
+                actions = {
+                    IconButton(onClick = onNavegarAHistorial) {
+                        Icon(
+                            imageVector = Icons.Default.List,
+                            contentDescription = "Ver Historial"
+                        )
+                    }
+                }
+            )
+        }
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // ENCABEZADO: Fecha, Nombre de Usuario e Inicial Avatar
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                ),
+                shape = RoundedCornerShape(16.dp)
             ) {
-                Column {
+                Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = uiState.formattedDate,
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.secondary
+                        text = "Bienvenido/a de nuevo",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Hola, ${uiState.userName} ✦",
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Serif,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "¿Cómo estás hoy? Aquí tienes tu espacio.",
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.secondary
-                    )
-                }
-
-                // Avatar circular con la inicial
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(PrimaryAccent.copy(alpha = 0.6f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = uiState.userName.take(1).uppercase(),
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        text = "Selecciona un área para realizar tu registro de autorreporte diario.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
-
-            // SECCIÓN: Accesos Rápidos
             Text(
-                text = "ACCESOS RÁPIDOS",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.secondary,
-                letterSpacing = 1.sp
+                text = "Ámbitos de Registro",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            // Cuadrícula de Accesos Directos a los 4 Ámbitos
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                // 1. Tarjeta de Estado de Ánimo
+                item {
+                    TarjetaAmbito(
+                        titulo = "Ánimo",
+                        subtitulo = "Check-in diario y notas",
+                        emoji = "😄",
+                        colorFondo = Color(0xFFFFF3E0),
+                        onClick = onNavegarAAnimo
+                    )
+                }
 
-            // 1. Neurodesarrollo
-            CategoryCard(
-                title = "Neurodesarrollo",
-                subtitle = "Rutinas y Tareas",
-                emoji = "🧠",
-                iconBgColor = NeurodesarrolloBg,
-                onClick = { onCategoryClick("NEURODESARROLLO") }
-            )
+                // 2. Tarjeta de Neurodesarrollo
+                item {
+                    TarjetaAmbito(
+                        titulo = "Neurodesarrollo",
+                        subtitulo = "Rutinas y organización",
+                        emoji = "🧠",
+                        colorFondo = Color(0xFFE3F2FD),
+                        onClick = onNavegarANeurodesarrollo
+                    )
+                }
 
-            Spacer(modifier = Modifier.height(12.dp))
+                // 3. Tarjeta de DBT
+                item {
+                    TarjetaAmbito(
+                        titulo = "Habilidades DBT",
+                        subtitulo = "Práctica y autorregulación",
+                        emoji = "🧘",
+                        colorFondo = Color(0xFFE8F5E9),
+                        onClick = onNavegarADBT
+                    )
+                }
 
-            // 2. Habilidades DBT
-            CategoryCard(
-                title = "Habilidades DBT",
-                subtitle = "Práctica y Cuestionarios",
-                emoji = "💬",
-                iconBgColor = DbtBg,
-                onClick = { onCategoryClick("DBT") }
-            )
+                // 4. Tarjeta de Adicciones
+                item {
+                    TarjetaAmbito(
+                        titulo = "Adicciones",
+                        subtitulo = "Craving y desencadenantes",
+                        emoji = "🛡️",
+                        colorFondo = Color(0xFFF3E5F5),
+                        onClick = onNavegarAAdicciones
+                    )
+                }
+            }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // 3. Estado de Ánimo
-            CategoryCard(
-                title = "Estado de Ánimo",
-                subtitle = "Check-in rápido",
-                emoji = "😊",
-                iconBgColor = AnimoBg,
-                onClick = { onCategoryClick("ANIMO") }
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // 4. Adicciones / Impulsos
-            CategoryCard(
-                title = "Adicciones / Impulsos",
-                subtitle = "Registro de craving y metas",
-                emoji = "🛡️",
-                iconBgColor = ImpulsosBg,
-                onClick = { onCategoryClick("ADICCIONES") }
-            )
+            // Acceso rápido al Historial General
+            OutlinedButton(
+                onClick = onNavegarAHistorial,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.DateRange,
+                    contentDescription = null,
+                    modifier = Modifier.padding(end = 8.dp)
+                )
+                Text("Ver Historial de Registros", fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
 
-// Composable reutilizable para cada tarjeta de ámbito
 @Composable
-fun CategoryCard(
-    title: String,
-    subtitle: String,
+private fun TarjetaAmbito(
+    titulo: String,
+    subtitulo: String,
     emoji: String,
-    iconBgColor: Color,
+    colorFondo: Color,
     onClick: () -> Unit
 ) {
     Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
+            .height(140.dp)
+            .clickable { onClick() },
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = colorFondo)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .padding(16.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+                .fillMaxSize(),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                // Icono circular con emoji
-                Box(
-                    modifier = Modifier
-                        .size(52.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(iconBgColor),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(text = emoji, fontSize = 24.sp)
-                }
+            Text(text = emoji, fontSize = 32.sp)
 
-                Spacer(modifier = Modifier.width(16.dp))
-
-                Column {
-                    Text(
-                        text = title,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = subtitle,
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.secondary
-                    )
-                }
-            }
-
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "Ir a $title",
-                tint = MaterialTheme.colorScheme.secondary
-            )
-        }
-    }
-}
-
-// Barra de navegación inferior
-@Composable
-fun BottomNavigationBar() {
-    var selectedItem by remember { mutableIntStateOf(0) }
-    val items = listOf(
-        NavigationItem("Inicio", Icons.Default.Home),
-        NavigationItem("Historial", Icons.Default.DateRange),
-        NavigationItem("Registro", Icons.Default.Edit),
-        NavigationItem("Ajustes", Icons.Default.Settings)
-    )
-
-    NavigationBar(
-        containerColor = MaterialTheme.colorScheme.surface,
-        tonalElevation = 8.dp
-    ) {
-        items.forEachIndexed { index, item ->
-            NavigationBarItem(
-                selected = selectedItem == index,
-                onClick = { selectedItem = index },
-                label = { Text(text = item.label, fontSize = 11.sp) },
-                icon = { Icon(imageVector = item.icon, contentDescription = item.label) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = PrimaryAccent,
-                    selectedTextColor = PrimaryAccent,
-                    indicatorColor = PrimaryAccent.copy(alpha = 0.15f),
-                    unselectedIconColor = SecondaryText,
-                    unselectedTextColor = SecondaryText
+            Column {
+                Text(
+                    text = titulo,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    color = Color.Black
                 )
-            )
+                Text(
+                    text = subtitulo,
+                    fontSize = 12.sp,
+                    color = Color.DarkGray,
+                    maxLines = 2
+                )
+            }
         }
     }
 }
-
-data class NavigationItem(val label: String, val icon: ImageVector)
