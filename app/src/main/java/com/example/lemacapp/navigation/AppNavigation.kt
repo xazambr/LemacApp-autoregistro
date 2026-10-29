@@ -16,6 +16,7 @@ import com.example.lemacapp.ui.views.HistorialScreen
 import com.example.lemacapp.ui.views.HomeScreen
 import com.example.lemacapp.ui.views.LoginScreen
 import com.example.lemacapp.viewmodel.AdiccionesViewModel
+import com.example.lemacapp.viewmodel.AnimoViewModel
 import com.example.lemacapp.viewmodel.HistorialViewModel
 
 @Composable
@@ -52,7 +53,15 @@ fun AppNavigation() {
 
         // Pantalla de Registro de Ánimo
         composable("animo") {
+            val context = LocalContext.current
+            val application = context.applicationContext as Application
+
+            val animoViewModel: AnimoViewModel = viewModel(
+                factory = AnimoViewModel.Factory(application)
+            )
+
             AnimoScreen(
+                animoViewModel = animoViewModel,
                 onVolverClick = { navController.popBackStack() }
             )
         }
@@ -72,7 +81,7 @@ fun AppNavigation() {
             )
         }
 
-        // 4. Pantalla de Historial
+        // Pantalla de Historial
         composable("historial") {
             val context = LocalContext.current
             val application = context.applicationContext as Application
