@@ -9,6 +9,7 @@ import androidx.room.Transaction
 import com.example.lemacapp.model.Registro
 import com.example.lemacapp.model.RegistroAdicciones
 import com.example.lemacapp.model.RegistroAnimo
+import com.example.lemacapp.model.RegistroDBT
 import com.example.lemacapp.model.RegistroNeurodesarrollo
 import kotlinx.coroutines.flow.Flow
 
@@ -45,6 +46,15 @@ interface RegistroDAO {
         val idGenerado = insertarRegistroBase(registro)
         val neurodesarrolloConId = neurodesarrollo.copy(idRegistro = idGenerado)
         insertarRegistroNeurodesarrollo(neurodesarrolloConId)
+    }
+
+    @Insert
+    suspend fun insertarRegistroDBT(dbt: RegistroDBT)
+
+    @Transaction
+    suspend fun guardarRegistroDBTCompleto(registro: Registro, dbt: RegistroDBT) {
+        val id = insertarRegistroBase(registro)
+        insertarRegistroDBT(dbt.copy(idRegistro = id))
     }
 
     @Query("SELECT * FROM registros ORDER BY fechaHora DESC")
