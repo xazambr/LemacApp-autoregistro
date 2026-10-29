@@ -27,12 +27,7 @@ import com.example.lemacapp.viewmodel.AnimoViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AnimoScreen(
-    context: Context = LocalContext.current,
-    animoViewModel: AnimoViewModel = viewModel(
-        factory = ViewModelProvider.AndroidViewModelFactory.getInstance(
-            context.applicationContext as Application
-        )
-    ),
+    animoViewModel: AnimoViewModel,
     onVolverClick: () -> Unit = {}
 ) {
     val uiState by animoViewModel.uiState.collectAsStateWithLifecycle()
