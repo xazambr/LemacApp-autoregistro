@@ -15,8 +15,10 @@ import com.example.lemacapp.ui.views.AnimoScreen
 import com.example.lemacapp.ui.views.HistorialScreen
 import com.example.lemacapp.ui.views.HomeScreen
 import com.example.lemacapp.ui.views.LoginScreen
+import com.example.lemacapp.ui.views.NeurodesarrolloScreen
 import com.example.lemacapp.viewmodel.AdiccionesViewModel
 import com.example.lemacapp.viewmodel.HistorialViewModel
+import com.example.lemacapp.viewmodel.NeurodesarrolloViewModel
 
 @Composable
 fun AppNavigation() {
@@ -46,7 +48,9 @@ fun AppNavigation() {
             HomeScreen(
                 onNavegarAAnimo = { navController.navigate("animo") },
                 onNavegarAHistorial = { navController.navigate("historial") },
-                onNavegarAAdicciones = { navController.navigate("adicciones") }
+                onNavegarAAdicciones = { navController.navigate("adicciones") },
+                onNavegarANeurodesarrollo = { navController.navigate("neurodesarrollo") }
+
             )
         }
 
@@ -82,6 +86,20 @@ fun AppNavigation() {
             )
 
             HistorialScreen(historialViewModel = historialViewModel)
+        }
+
+        // 5. Pantalla de Neurodesarrollo
+        composable(route = "neurodesarrollo") {
+            val context = LocalContext.current
+            val application = context.applicationContext as Application
+
+            val neurodesarrolloViewModel: NeurodesarrolloViewModel = viewModel(
+                factory = NeurodesarrolloViewModel.Factory(application)
+            )
+
+            NeurodesarrolloScreen(
+                viewModel = neurodesarrolloViewModel
+            )
         }
     }
 }

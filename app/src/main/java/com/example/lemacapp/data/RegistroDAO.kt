@@ -1,5 +1,6 @@
 package com.example.lemacapp.data
 
+import androidx.compose.runtime.snapshots.toInt
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -8,6 +9,7 @@ import androidx.room.Transaction
 import com.example.lemacapp.model.Registro
 import com.example.lemacapp.model.RegistroAdicciones
 import com.example.lemacapp.model.RegistroAnimo
+import com.example.lemacapp.model.RegistroNeurodesarrollo
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -34,6 +36,15 @@ interface RegistroDAO {
         val idGenerado = insertarRegistroBase(registro)
         val adiccionesConId = adicciones.copy(idRegistro = idGenerado)
         insertarRegistroAdicciones(adiccionesConId)
+    }
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertarRegistroNeurodesarrollo(registroNeurodesarrollo: RegistroNeurodesarrollo)
+
+    @Transaction
+    suspend fun guardarRegistroNeurodesarrolloCompleto(registro: Registro, neurodesarrollo: RegistroNeurodesarrollo) {
+        val idGenerado = insertarRegistroBase(registro)
+        val neurodesarrolloConId = neurodesarrollo.copy(idRegistro = idGenerado)
+        insertarRegistroNeurodesarrollo(neurodesarrolloConId)
     }
 
     @Query("SELECT * FROM registros ORDER BY fechaHora DESC")
