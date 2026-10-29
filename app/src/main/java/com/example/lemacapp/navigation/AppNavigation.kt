@@ -72,7 +72,7 @@ fun AppNavigation() {
             )
         }
 
-        // 4. Pantalla de Historial General
+        // 4. Pantalla de Historial
         composable("historial") {
             val context = LocalContext.current
             val application = context.applicationContext as Application
