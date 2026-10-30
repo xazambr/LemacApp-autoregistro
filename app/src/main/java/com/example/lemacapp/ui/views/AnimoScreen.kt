@@ -1,8 +1,9 @@
 package com.example.lemacapp.ui.views
 
-import android.app.Application
-import android.content.Context
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -19,24 +20,27 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.lemacapp.util.VibrationHelper
 import com.example.lemacapp.viewmodel.AnimoViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AnimoScreen(
     animoViewModel: AnimoViewModel,
-    onVolverClick: () -> Unit = {}
+    onVolver: () -> Unit
 ) {
+    val context = LocalContext.current
+
     val uiState by animoViewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(uiState.mensajeExito) {
         uiState.mensajeExito?.let { mensaje ->
+            VibrationHelper.ejecutarVibracionExito(context)
             snackbarHostState.showSnackbar(mensaje)
             animoViewModel.limpiarMensajeExito()
+            onVolver()
         }
     }
 

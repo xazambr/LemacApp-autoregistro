@@ -7,7 +7,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.example.lemacapp.util.VibrationHelper
 import com.example.lemacapp.viewmodel.DBTViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -18,10 +20,12 @@ fun DBTScreen(
     onVolver: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
 
     LaunchedEffect(uiState.guardadoExitoso) {
         if (uiState.guardadoExitoso) {
             viewModel.resetEstado()
+            VibrationHelper.ejecutarVibracionExito(context)
             onVolver()
         }
     }
