@@ -140,12 +140,3 @@ fun LoginScreen(
         }
     }
 }
-
-@Preview
-@Composable
-fun LoginScreenPreview() {
-    // Usamos el diseño básico envolviendo la vista para visualizarla sin necesidad de un ViewModel real
-    MaterialTheme {
-        LoginScreen()
-    }
-}

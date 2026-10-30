@@ -6,10 +6,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.lemacapp.util.VibrationHelper
 import com.example.lemacapp.viewmodel.AdiccionesViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -18,6 +20,8 @@ fun AdiccionesScreen(
     adiccionesViewModel: AdiccionesViewModel,
     onVolverClick: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+
     val uiState by adiccionesViewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -25,6 +29,8 @@ fun AdiccionesScreen(
         uiState.mensajeExito?.let {
             snackbarHostState.showSnackbar(it)
             adiccionesViewModel.limpiarMensajes()
+            VibrationHelper.ejecutarVibracionExito(context)
+            onVolverClick()
         }
         uiState.error?.let {
             snackbarHostState.showSnackbar(it)

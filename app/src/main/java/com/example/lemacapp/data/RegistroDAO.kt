@@ -1,6 +1,5 @@
 package com.example.lemacapp.data
 
-import androidx.compose.runtime.snapshots.toInt
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy

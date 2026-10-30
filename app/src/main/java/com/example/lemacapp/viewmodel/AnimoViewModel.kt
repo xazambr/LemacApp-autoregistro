@@ -48,14 +48,13 @@ class AnimoViewModel(application : Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             _uiState.update { it.copy(isGuardando = true, error = null) }
 
-            // 1. Crear el objeto Registro base para la relación
+            // 1. Asignar dinámicamente la categoría seleccionada al tipoActividad
             val registroBase = Registro(
-                idUsuario = "user_demo",
                 ambito = "ANIMO",
-                tipoActividad = "CHECK_IN"
+                tipoActividad = _uiState.value.categoriaSeleccionada.ifBlank { "CHECK_IN" }
             )
 
-            // 2. Crear la entidad RegistroAnimo usando la ID vinculada
+            // 2. Crear la entidad RegistroAnimo vinculada
             val registroAnimo = RegistroAnimo(
                 idRegistro = System.currentTimeMillis(),
                 categoriaAnimo = _uiState.value.categoriaSeleccionada,

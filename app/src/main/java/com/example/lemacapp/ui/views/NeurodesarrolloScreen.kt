@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.lemacapp.util.VibrationHelper
 import com.example.lemacapp.viewmodel.NeurodesarrolloViewModel
 
 
@@ -35,6 +36,7 @@ fun NeurodesarrolloScreen(
         uiState.mensajeExito?.let {
             Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
             viewModel.limpiarMensajes()
+            VibrationHelper.ejecutarVibracionExito(context)
         }
         uiState.error?.let {
             Toast.makeText(context, it, Toast.LENGTH_SHORT).show()

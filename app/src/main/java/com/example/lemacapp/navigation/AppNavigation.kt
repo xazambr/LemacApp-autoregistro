@@ -74,7 +74,7 @@ fun AppNavigation() {
 
             AnimoScreen(
                 animoViewModel = animoViewModel,
-                onVolverClick = { navController.popBackStack() }
+                onVolver = { navController.popBackStack() }
             )
         }
 
