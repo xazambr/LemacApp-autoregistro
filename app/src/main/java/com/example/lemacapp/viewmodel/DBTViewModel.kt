@@ -3,16 +3,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.lemacapp.model.Registro
 import com.example.lemacapp.model.RegistroDBT
-import com.example.lemacapp.model.uistate.DBTUiState
+import com.example.lemacapp.ui.uistate.DBTUiState
 import com.example.lemacapp.repository.RegistroRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 
 class DBTViewModel(

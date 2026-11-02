@@ -2,7 +2,7 @@ package com.example.lemacapp.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.lemacapp.model.uistate.LoginUiState
+import com.example.lemacapp.ui.uistate.LoginUiState
 import com.example.lemacapp.model.Usuario
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow

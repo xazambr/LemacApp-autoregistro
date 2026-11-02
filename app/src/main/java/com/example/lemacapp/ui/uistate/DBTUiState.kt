@@ -1,4 +1,4 @@
-package com.example.lemacapp.model.uistate
+package com.example.lemacapp.ui.uistate
 
 
 data class DBTUiState(

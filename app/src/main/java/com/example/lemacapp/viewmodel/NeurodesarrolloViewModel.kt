@@ -8,7 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.lemacapp.data.AppDatabase
 import com.example.lemacapp.model.Registro
 import com.example.lemacapp.model.RegistroNeurodesarrollo
-import com.example.lemacapp.model.uistate.NeurodesarrolloUiState
+import com.example.lemacapp.ui.uistate.NeurodesarrolloUiState
 import com.example.lemacapp.repository.RegistroRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
