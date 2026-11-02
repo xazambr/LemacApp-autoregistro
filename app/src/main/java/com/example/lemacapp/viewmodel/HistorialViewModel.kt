@@ -6,7 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.lemacapp.data.AppDatabase
-import com.example.lemacapp.model.uistate.HistorialUiState
+import com.example.lemacapp.ui.uistate.HistorialUiState
 import com.example.lemacapp.repository.RegistroRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

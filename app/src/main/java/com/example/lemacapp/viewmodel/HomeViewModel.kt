@@ -1,7 +1,7 @@
 package com.example.lemacapp.viewmodel
 
 import androidx.lifecycle.ViewModel
-import com.example.lemacapp.model.uistate.HomeUiState
+import com.example.lemacapp.ui.uistate.HomeUiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

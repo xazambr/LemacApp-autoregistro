@@ -8,7 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.lemacapp.data.AppDatabase
 import com.example.lemacapp.model.Registro
 import com.example.lemacapp.model.RegistroAnimo
-import com.example.lemacapp.model.uistate.AnimoUiState
+import com.example.lemacapp.ui.uistate.AnimoUiState
 import com.example.lemacapp.repository.RegistroRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
