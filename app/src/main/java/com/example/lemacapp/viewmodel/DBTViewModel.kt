@@ -1,20 +1,20 @@
 package com.example.lemacapp.viewmodel
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.lemacapp.model.Registro
 import com.example.lemacapp.model.RegistroDBT
-import com.example.lemacapp.ui.uistate.DBTUiState
 import com.example.lemacapp.repository.RegistroRepository
+import com.example.lemacapp.ui.uistate.DBTUiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-
 class DBTViewModel(
     private val repository: RegistroRepository
-) : ViewModel(){
+) : ViewModel() {
     private val _uiState = MutableStateFlow(DBTUiState())
     val uiState: StateFlow<DBTUiState> = _uiState.asStateFlow()
 
@@ -34,6 +34,10 @@ class DBTViewModel(
         _uiState.update { it.copy(utilidadPercibida = nuevaUtilidad) }
     }
 
+    fun descartarAlertaCritica() {
+        _uiState.update { it.copy(mostrarAlertaCritica = false) }
+    }
+
     fun guardarRegistro() {
         val currentState = _uiState.value
 
@@ -43,22 +47,32 @@ class DBTViewModel(
         }
 
         viewModelScope.launch {
+            val intensidadInt = currentState.nivelIntensidadEmocional.toInt()
+            // Criterio de contraparte 3.3: Intensidad emocional = 4 es Severa/Crítica
+            val esCritico = intensidadInt >= 4
+
             val registroBase = Registro(
                 ambito = "DBT",
                 tipoActividad = "Registro Habilidad DBT"
             )
 
             val registroDBT = RegistroDBT(
-                idRegistro = 0,
+                idRegistro = System.currentTimeMillis(),
                 habilidadPracticada = currentState.habilidadPracticada,
                 situacionEmocionAsociada = currentState.situacionEmocionAsociada,
-                nivelIntensidadEmocional = currentState.nivelIntensidadEmocional.toInt(),
+                nivelIntensidadEmocional = intensidadInt,
                 utilidadPercibida = currentState.utilidadPercibida
             )
 
             repository.guardarRegistroDBT(registroBase, registroDBT)
 
-            _uiState.update { it.copy(guardadoExitoso = true, mensajeError = null) }
+            _uiState.update {
+                it.copy(
+                    guardadoExitoso = !esCritico,
+                    mostrarAlertaCritica = esCritico,
+                    mensajeError = null
+                )
+            }
         }
     }
 

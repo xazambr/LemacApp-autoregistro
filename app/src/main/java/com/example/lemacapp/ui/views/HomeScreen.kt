@@ -11,13 +11,20 @@ import androidx.compose.material.icons.filled.List
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.lemacapp.util.NotificationHelper
+import com.example.lemacapp.util.RecordatorioManager
 import com.example.lemacapp.viewmodel.HomeViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -149,6 +156,38 @@ fun HomeScreen(
                 )
                 Text("Ver Historial de Registros", fontWeight = FontWeight.Bold)
             }
+        }
+    }
+}
+
+@Composable
+fun OpcionesRecordatorioSection() {
+    val context = LocalContext.current
+    var recordatorioActivo by remember { mutableStateOf(false) }
+
+    Column(modifier = Modifier.padding(16.dp)) {
+        Text("Recordatorio Diario Discreto", fontWeight = FontWeight.Bold)
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Activar aviso diario")
+            Switch(
+                checked = recordatorioActivo,
+                onCheckedChange = { activo ->
+                    recordatorioActivo = activo
+                    if (activo) {
+                        RecordatorioManager.programarRecordatorio(context)
+                        // Para probarlo inmediatamente en tu video:
+                        NotificationHelper.crearCanalNotificacion(context)
+                        NotificationHelper.mostrarNotificacionGenerica(context)
+                    } else {
+                        RecordatorioManager.cancelarRecordatorio(context)
+                    }
+                }
+            )
         }
     }
 }

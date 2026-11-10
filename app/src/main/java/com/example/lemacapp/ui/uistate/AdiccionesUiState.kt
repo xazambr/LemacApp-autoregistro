@@ -7,5 +7,6 @@ data class AdiccionesUiState(
     val notaOpcional: String = "",
     val isGuardando: Boolean = false,
     val mensajeExito: String? = null,
-    val error: String? = null
+    val error: String? = null,
+    val mostrarAlertaCritica: Boolean = false
 )

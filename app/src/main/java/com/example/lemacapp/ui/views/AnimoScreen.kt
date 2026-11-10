@@ -1,28 +1,31 @@
 package com.example.lemacapp.ui.views
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.lemacapp.util.VibrationHelper
 import com.example.lemacapp.viewmodel.AnimoViewModel
+
+private val etiquetasEscala = mapOf(
+    0 to "0 - Sin síntomas",
+    1 to "1 - Leve",
+    2 to "2 - Moderada",
+    3 to "3 - Marcada",
+    4 to "4 - Severa"
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,7 +34,6 @@ fun AnimoScreen(
     onVolver: () -> Unit
 ) {
     val context = LocalContext.current
-
     val uiState by animoViewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -44,12 +46,39 @@ fun AnimoScreen(
         }
     }
 
+    // Alerta de contención requerida en punto 3.3
+    if (uiState.mostrarAlertaCritica) {
+        AlertDialog(
+            onDismissRequest = { },
+            title = { Text("Aviso de Seguridad y Apoyo", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Esta aplicación es una herramienta de autorregistro y no es un servicio de urgencias.")
+                    Text("Te sugerimos practicar una habilidad de regulación (DBT) o contactar una línea de apoyo:")
+                    TextButton(onClick = {
+                        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:*4141")))
+                    }) { Text("📞 *4141 - Prevención del Suicidio") }
+                    TextButton(onClick = {
+                        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:6003607777")))
+                    }) { Text("📞 600 360 7777 - Salud Responde") }
+                    TextButton(onClick = {
+                        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:131")))
+                    }) { Text("🚑 131 - SAMU") }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    animoViewModel.descartarAlertaCritica()
+                    onVolver()
+                }) {
+                    Text("Entendido")
+                }
+            }
+        )
+    }
+
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Registro de Ánimo", fontWeight = FontWeight.Bold) }
-            )
-        },
+        topBar = { TopAppBar(title = { Text("Registro de Ánimo", fontWeight = FontWeight.Bold) }) },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { innerPadding ->
         LazyColumn(
@@ -75,20 +104,34 @@ fun AnimoScreen(
                 }
             }
 
+            // 1. Selector Depresión (0 a 4)
             item {
-                Text(
-                    text = "¿Cómo te sientes en este momento?",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                SelectorEscalaAnimo(
+                    titulo = "Nivel de Depresión",
+                    valorSeleccionado = uiState.nivelDepresion,
+                    onValorCambiado = { animoViewModel.onDepresionCambiada(it) }
                 )
             }
 
+            // 2. Selector Elevación (0 a 4)
             item {
-                OpcionesAnimoRow(
-                    nivelSeleccionado = uiState.nivelIntensidad,
-                    onSeleccionar = { categoria, nivel ->
-                        animoViewModel.onCategoriaCambiada(categoria, nivel)
-                    }
+                SelectorEscalaAnimo(
+                    titulo = "Nivel de Elevación / Manía",
+                    valorSeleccionado = uiState.nivelElevacion,
+                    onValorCambiado = { animoViewModel.onElevacionCambiada(it) }
+                )
+            }
+
+            // 3. Horas de sueño
+            item {
+                OutlinedTextField(
+                    value = uiState.horasSueno,
+                    onValueChange = { animoViewModel.onHorasSuenoCambiadas(it) },
+                    label = { Text("Horas de sueño anoche") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    singleLine = true
                 )
             }
 
@@ -112,7 +155,7 @@ fun AnimoScreen(
                     placeholder = { Text("Escribe detalles de tu día o situación...") },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(110.dp),
+                        .height(100.dp),
                     shape = RoundedCornerShape(12.dp),
                     maxLines = 3
                 )
@@ -143,48 +186,22 @@ fun AnimoScreen(
 }
 
 @Composable
-private fun OpcionesAnimoRow(
-    nivelSeleccionado: Int,
-    onSeleccionar: (String, Int) -> Unit
+private fun SelectorEscalaAnimo(
+    titulo: String,
+    valorSeleccionado: Int,
+    onValorCambiado: (Int) -> Unit
 ) {
-    val opciones = listOf(
-        Triple(1, "😠", "Muy Mal"),
-        Triple(2, "🙁", "Mal"),
-        Triple(3, "😐", "Neutral"),
-        Triple(4, "🙂", "Bien"),
-        Triple(5, "😄", "Excelente")
-    )
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        opciones.forEach { (nivel, emoji, categoria) ->
-            val seleccionado = nivel == nivelSeleccionado
-            val backgroundColor by animateColorAsState(
-                targetValue = if (seleccionado) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                label = "bgColor"
-            )
-
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(
-                    modifier = Modifier
-                        .size(54.dp)
-                        .clip(CircleShape)
-                        .background(backgroundColor)
-                        .clickable { onSeleccionar(categoria, nivel) },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(text = emoji, fontSize = 28.sp)
-                }
-                Text(
-                    text = categoria,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (seleccionado) MaterialTheme.colorScheme.primary else Color.Gray,
-                    fontWeight = if (seleccionado) FontWeight.Bold else FontWeight.Normal
-                )
-            }
-        }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = "$titulo: ${etiquetasEscala[valorSeleccionado]}",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold
+        )
+        Slider(
+            value = valorSeleccionado.toFloat(),
+            onValueChange = { onValorCambiado(it.toInt()) },
+            valueRange = 0f..4f,
+            steps = 3
+        )
     }
 }

@@ -17,8 +17,9 @@ import androidx.room.PrimaryKey
 )
 data class RegistroAnimo(
     @PrimaryKey val idRegistro: Long,
-    val categoriaAnimo: String,
-    val nivelIntensidad: Int, // Ej: escala 1 a 5
+    val nivelDepresion: Int, // Escala 0 a 4 (0: Sin síntomas, 4: Severa)
+    val nivelElevacion: Int, // Escala 0 a 4 (0: Sin síntomas, 4: Severa)
+    val horasSueno: Float,    // Criterio de alerta si es < 3 hrs
     val contexto: String,
     val notaOpcional: String? = null
 )
