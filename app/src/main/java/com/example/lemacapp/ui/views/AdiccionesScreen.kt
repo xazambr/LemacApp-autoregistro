@@ -1,5 +1,7 @@
 package com.example.lemacapp.ui.views
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,6 +16,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.lemacapp.util.VibrationHelper
 import com.example.lemacapp.viewmodel.AdiccionesViewModel
 
+private val etiquetasEscalaAdicciones = mapOf(
+    0 to "0 - Sin craving",
+    1 to "1 - Leve",
+    2 to "2 - Moderada",
+    3 to "3 - Marcada",
+    4 to "4 - Severa"
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdiccionesScreen(
@@ -21,7 +31,6 @@ fun AdiccionesScreen(
     onVolverClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
-
     val uiState by adiccionesViewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -36,6 +45,37 @@ fun AdiccionesScreen(
             snackbarHostState.showSnackbar(it)
             adiccionesViewModel.limpiarMensajes()
         }
+    }
+
+    // Alerta de contención requerida ante valor crítico 4
+    if (uiState.mostrarAlertaCritica) {
+        AlertDialog(
+            onDismissRequest = { },
+            title = { Text("Aviso de Seguridad y Apoyo", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Has registrado un nivel de craving severo (4). Esta aplicación no es un servicio de urgencias.")
+                    Text("Te sugerimos utilizar tu acción protectora o contactar a una línea de apoyo:")
+                    TextButton(onClick = {
+                        try { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:*4141"))) } catch (_: Exception) {}
+                    }) { Text("📞 *4141 - Prevención del Suicidio") }
+                    TextButton(onClick = {
+                        try { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:6003607777"))) } catch (_: Exception) {}
+                    }) { Text("📞 600 360 7777 - Salud Responde") }
+                    TextButton(onClick = {
+                        try { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:131"))) } catch (_: Exception) {}
+                    }) { Text("🚑 131 - SAMU") }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    adiccionesViewModel.descartarAlertaCritica()
+                    onVolverClick()
+                }) {
+                    Text("Entendido")
+                }
+            }
+        )
     }
 
     Scaffold(
@@ -69,9 +109,10 @@ fun AdiccionesScreen(
                 }
             }
 
+            // Escala uniforme de 0 a 4
             item {
                 Text(
-                    text = "Nivel de Intensidad del Impulso / Craving: ${uiState.nivelCraving}/10",
+                    text = "Nivel de Craving: ${etiquetasEscalaAdicciones[uiState.nivelCraving]}",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -79,19 +120,10 @@ fun AdiccionesScreen(
                 Slider(
                     value = uiState.nivelCraving.toFloat(),
                     onValueChange = { adiccionesViewModel.onCravingCambiado(it.toInt()) },
-                    valueRange = 1f..10f,
-                    steps = 8,
+                    valueRange = 0f..4f,
+                    steps = 3,
                     modifier = Modifier.padding(vertical = 8.dp)
                 )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("1 (Leve)", style = MaterialTheme.typography.labelSmall)
-                    Text("5 (Moderado)", style = MaterialTheme.typography.labelSmall)
-                    Text("10 (Extremo)", style = MaterialTheme.typography.labelSmall)
-                }
             }
 
             item {

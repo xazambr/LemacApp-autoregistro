@@ -8,15 +8,15 @@ import androidx.lifecycle.viewModelScope
 import com.example.lemacapp.data.AppDatabase
 import com.example.lemacapp.model.Registro
 import com.example.lemacapp.model.RegistroAnimo
-import com.example.lemacapp.ui.uistate.AnimoUiState
 import com.example.lemacapp.repository.RegistroRepository
+import com.example.lemacapp.ui.uistate.AnimoUiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class AnimoViewModel(application : Application) : AndroidViewModel(application) {
+class AnimoViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository: RegistroRepository
     private val _uiState = MutableStateFlow(AnimoUiState())
@@ -27,13 +27,16 @@ class AnimoViewModel(application : Application) : AndroidViewModel(application) 
         repository = RegistroRepository(dao)
     }
 
-    fun onCategoriaCambiada(categoria: String, nivel: Int) {
-        _uiState.update {
-            it.copy(
-                categoriaSeleccionada = categoria,
-                nivelIntensidad = nivel
-            )
-        }
+    fun onDepresionCambiada(nivel: Int) {
+        _uiState.update { it.copy(nivelDepresion = nivel) }
+    }
+
+    fun onElevacionCambiada(nivel: Int) {
+        _uiState.update { it.copy(nivelElevacion = nivel) }
+    }
+
+    fun onHorasSuenoCambiadas(horas: String) {
+        _uiState.update { it.copy(horasSueno = horas) }
     }
 
     fun onContextoCambiado(nuevoContexto: String) {
@@ -44,21 +47,31 @@ class AnimoViewModel(application : Application) : AndroidViewModel(application) 
         _uiState.update { it.copy(notaOpcional = nuevaNota) }
     }
 
+    fun descartarAlertaCritica() {
+        _uiState.update { it.copy(mostrarAlertaCritica = false) }
+    }
+
     fun guardarRegistro() {
         viewModelScope.launch {
+            val suenoFloat = _uiState.value.horasSueno.toFloatOrNull() ?: 8f
+            val depresion = _uiState.value.nivelDepresion
+            val elevacion = _uiState.value.nivelElevacion
+
+            // Evaluar criterios de alerta según respuesta 3.3 de la contraparte
+            val esCritico = depresion >= 4 || elevacion >= 4 || suenoFloat < 3f
+
             _uiState.update { it.copy(isGuardando = true, error = null) }
 
-            // 1. Asignar dinámicamente la categoría seleccionada al tipoActividad
             val registroBase = Registro(
                 ambito = "ANIMO",
-                tipoActividad = _uiState.value.categoriaSeleccionada.ifBlank { "CHECK_IN" }
+                tipoActividad = "CHECK_IN_ANIMO"
             )
 
-            // 2. Crear la entidad RegistroAnimo vinculada
             val registroAnimo = RegistroAnimo(
                 idRegistro = System.currentTimeMillis(),
-                categoriaAnimo = _uiState.value.categoriaSeleccionada,
-                nivelIntensidad = _uiState.value.nivelIntensidad,
+                nivelDepresion = depresion,
+                nivelElevacion = elevacion,
+                horasSueno = suenoFloat,
                 contexto = _uiState.value.contexto,
                 notaOpcional = _uiState.value.notaOpcional.ifBlank { null }
             )
@@ -68,9 +81,12 @@ class AnimoViewModel(application : Application) : AndroidViewModel(application) 
             _uiState.update {
                 it.copy(
                     isGuardando = false,
-                    mensajeExito = "¡Registro de ánimo guardado con éxito!",
+                    mostrarAlertaCritica = esCritico,
+                    mensajeExito = if (!esCritico) "¡Registro de ánimo guardado con éxito!" else null,
                     contexto = "",
                     notaOpcional = "",
+                    nivelDepresion = 0,
+                    nivelElevacion = 0
                 )
             }
         }

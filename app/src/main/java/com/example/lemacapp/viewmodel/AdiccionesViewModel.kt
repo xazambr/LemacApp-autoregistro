@@ -8,8 +8,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.lemacapp.data.AppDatabase
 import com.example.lemacapp.model.Registro
 import com.example.lemacapp.model.RegistroAdicciones
-import com.example.lemacapp.ui.uistate.AdiccionesUiState
 import com.example.lemacapp.repository.RegistroRepository
+import com.example.lemacapp.ui.uistate.AdiccionesUiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -43,6 +43,10 @@ class AdiccionesViewModel(application: Application) : AndroidViewModel(applicati
         _uiState.update { it.copy(notaOpcional = nuevaNota) }
     }
 
+    fun descartarAlertaCritica() {
+        _uiState.update { it.copy(mostrarAlertaCritica = false) }
+    }
+
     fun guardarRegistro() {
         if (_uiState.value.desencadenante.isBlank() || _uiState.value.accionProtectora.isBlank()) {
             _uiState.update { it.copy(error = "Por favor completa el desencadenante y la acción protectora.") }
@@ -54,13 +58,16 @@ class AdiccionesViewModel(application: Application) : AndroidViewModel(applicati
 
             val estadoActual = _uiState.value
 
+            // Criterio de contraparte 3.3: Craving = 4 es Severa/Crítica
+            val esCritico = estadoActual.nivelCraving >= 4
+
             val registroBase = Registro(
                 ambito = "ADICCIONES",
-                tipoActividad = "Impulso/Craving Nivel ${estadoActual.nivelCraving}/10"
+                tipoActividad = "Impulso/Craving Nivel ${estadoActual.nivelCraving}/4"
             )
 
             val registroAdicciones = RegistroAdicciones(
-                idRegistro = 0,
+                idRegistro = System.currentTimeMillis(),
                 nivelCraving = estadoActual.nivelCraving,
                 desencadenante = estadoActual.desencadenante.trim(),
                 accionProtectora = estadoActual.accionProtectora.trim(),
@@ -72,11 +79,12 @@ class AdiccionesViewModel(application: Application) : AndroidViewModel(applicati
             _uiState.update {
                 it.copy(
                     isGuardando = false,
-                    mensajeExito = "Registro de impulso guardado correctamente.",
+                    mostrarAlertaCritica = esCritico,
+                    mensajeExito = if (!esCritico) "Registro de impulso guardado correctamente." else null,
                     desencadenante = "",
                     accionProtectora = "",
                     notaOpcional = "",
-                    nivelCraving = 5
+                    nivelCraving = 0
                 )
             }
         }
