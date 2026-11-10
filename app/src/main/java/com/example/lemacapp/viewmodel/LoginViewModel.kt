@@ -21,10 +21,16 @@ class LoginViewModel : ViewModel() {
         _uiState.update { it.copy(alias = newAlias, errorMessage = null) }
     }
 
+    fun onPasswordChanged(newPassword: String) {
+        _uiState.update { it.copy(password = newPassword, errorMessage = null) }
+    }
+
     fun login() {
         val currentAlias = _uiState.value.alias.trim()
-        if (currentAlias.isEmpty()) {
-            _uiState.update { it.copy(errorMessage = "Por favor ingresa un alias o usuario de prueba") }
+        val currentPassword = _uiState.value.password.trim()
+
+        if (currentAlias.isEmpty() || currentPassword.isEmpty()) {
+            _uiState.update { it.copy(errorMessage = "Por favor completa todos los campos") }
             return
         }
 
@@ -38,7 +44,8 @@ class LoginViewModel : ViewModel() {
             val mockUser = Usuario(
                 idUsuario = UUID.randomUUID().toString(),
                 alias = currentAlias,
-                preferencias = "Tema Claro"
+                preferencias = "Tema Claro",
+                password = currentPassword
             )
 
             _uiState.update {

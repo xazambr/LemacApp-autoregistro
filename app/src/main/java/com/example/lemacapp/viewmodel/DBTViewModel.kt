@@ -18,6 +18,20 @@ class DBTViewModel(
     private val _uiState = MutableStateFlow(DBTUiState())
     val uiState: StateFlow<DBTUiState> = _uiState.asStateFlow()
 
+    fun cargarRegistroParaEditar(registro: Registro, dbt: RegistroDBT){
+        _uiState.update{currentState ->
+            currentState.copy(
+                idRegistro = registro.idRegistro,
+                habilidadPracticada = dbt.habilidadPracticada,
+                situacionEmocionAsociada = dbt.situacionEmocionAsociada,
+                nivelIntensidadEmocional = dbt.nivelIntensidadEmocional.toFloat(),
+                utilidadPercibida = dbt.utilidadPercibida,
+
+
+            )
+        }
+    }
+
     fun onHabilidadChanged(nuevaHabilidad: String) {
         _uiState.update { it.copy(habilidadPracticada = nuevaHabilidad) }
     }
@@ -38,8 +52,24 @@ class DBTViewModel(
         _uiState.update { it.copy(mostrarAlertaCritica = false) }
     }
 
-    fun guardarRegistro() {
+    fun guardarOActualizarRegistro() {
         val currentState = _uiState.value
+
+        val registro= Registro(
+            idRegistro = currentState.idRegistro,
+            fechaHora = System.currentTimeMillis(),
+            ambito = "DBT",
+            tipoActividad = "Autorregistro DBT"
+        )
+
+        val dbt = RegistroDBT(
+            idRegistro = currentState.idRegistro,
+            habilidadPracticada = currentState.habilidadPracticada,
+            situacionEmocionAsociada = currentState.situacionEmocionAsociada,
+            nivelIntensidadEmocional = currentState.nivelIntensidadEmocional.toInt(),
+            utilidadPercibida = currentState.utilidadPercibida
+        )
+
 
         if (currentState.habilidadPracticada.isBlank()) {
             _uiState.update { it.copy(mensajeError = "Por favor ingresa la habilidad practicada") }
@@ -47,6 +77,7 @@ class DBTViewModel(
         }
 
         viewModelScope.launch {
+
             val intensidadInt = currentState.nivelIntensidadEmocional.toInt()
             // Criterio de contraparte 3.3: Intensidad emocional = 4 es Severa/Crítica
             val esCritico = intensidadInt >= 4
@@ -63,8 +94,12 @@ class DBTViewModel(
                 nivelIntensidadEmocional = intensidadInt,
                 utilidadPercibida = currentState.utilidadPercibida
             )
+            if (currentState.idRegistro == 0L) {
+                repository.guardarRegistroDBT(registroBase, registroDBT)
+            } else{
+                repository.actualizarRegistroDBT(registroBase, registroDBT)
+            }
 
-            repository.guardarRegistroDBT(registroBase, registroDBT)
 
             _uiState.update {
                 it.copy(

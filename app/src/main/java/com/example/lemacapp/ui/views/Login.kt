@@ -3,6 +3,7 @@ package com.example.lemacapp.ui.views
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -10,6 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -62,7 +65,7 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Ingresa tu alias para acceder a tu espacio de autorregistro.",
+                text = "Ingresa tu alias y contraseña para acceder a tu espacio de autorregistro.",
                 fontSize = 14.sp,
                 color = SecondaryText,
                 textAlign = TextAlign.Center,
@@ -95,6 +98,27 @@ fun LoginScreen(
                         ),
                         modifier = Modifier.fillMaxWidth()
                     )
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    OutlinedTextField(
+                        value = uiState.password,
+                        onValueChange = { viewModel.onPasswordChanged(it)},
+                        placeholder = {Text("Contraseña", color = Color.Gray)},
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = PrimaryAccent,
+                            unfocusedBorderColor = Color(0xFFE0E0E0),
+                            focusedContainerColor = SoftBackground,
+                            unfocusedContainerColor = SoftBackground
+                        ),
+                        modifier= Modifier.fillMaxWidth()
+
+                    )
+
+
 
                     if (uiState.errorMessage != null) {
                         Spacer(modifier = Modifier.height(8.dp))

@@ -8,5 +8,7 @@ data class Usuario(
     @PrimaryKey val idUsuario: String,
     val alias: String,
     val preferencias: String? = null,
-    val fechaRegistro: Long = System.currentTimeMillis()
+    val fechaRegistro: Long = System.currentTimeMillis(),
+    val password: String
+
 )

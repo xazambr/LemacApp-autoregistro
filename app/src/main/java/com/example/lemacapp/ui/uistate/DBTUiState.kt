@@ -8,5 +8,6 @@ data class DBTUiState(
     val utilidadPercibida: String = "",
     val guardadoExitoso: Boolean = false,
     val mensajeError: String? = null,
-    val mostrarAlertaCritica: Boolean = false
+    val mostrarAlertaCritica: Boolean = false,
+    val idRegistro: Long= 0L
 )

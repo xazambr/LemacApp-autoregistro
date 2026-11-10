@@ -4,6 +4,7 @@ import com.example.lemacapp.model.Usuario
 
 data class LoginUiState(
     val alias: String = "",
+    val password: String ="",
     val isLoading: Boolean = false,
     val isSuccess: Boolean = false,
     val userLoggedIn: Usuario? = null,

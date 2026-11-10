@@ -5,11 +5,13 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import com.example.lemacapp.model.Registro
 import com.example.lemacapp.model.RegistroAdicciones
 import com.example.lemacapp.model.RegistroAnimo
 import com.example.lemacapp.model.RegistroDBT
 import com.example.lemacapp.model.RegistroNeurodesarrollo
+import com.example.lemacapp.model.Usuario
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -17,6 +19,9 @@ interface RegistroDAO {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertarRegistroBase(registro: Registro): Long
+
+    @Update
+    suspend fun actualizarRegistroBase(registro: Registro)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertarRegistroAnimo(registroAnimo: RegistroAnimo)
@@ -47,8 +52,11 @@ interface RegistroDAO {
         insertarRegistroNeurodesarrollo(neurodesarrolloConId)
     }
 
-    @Insert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertarRegistroDBT(dbt: RegistroDBT)
+
+    @Update
+    suspend fun actualizarRegistroDBT(dbt: RegistroDBT)
 
     @Transaction
     suspend fun guardarRegistroDBTCompleto(registro: Registro, dbt: RegistroDBT) {
@@ -56,9 +64,18 @@ interface RegistroDAO {
         insertarRegistroDBT(dbt.copy(idRegistro = id))
     }
 
+    @Transaction
+    suspend fun actualizarRegistroDBTCompleto(registro: Registro, dbt: RegistroDBT) {
+        actualizarRegistroBase(registro)
+        actualizarRegistroDBT(dbt)
+    }
+
     @Query("SELECT * FROM registros ORDER BY fechaHora DESC")
     fun obtenerTodosLosRegistros(): Flow<List<Registro>>
 
     @Query("DELETE FROM registros WHERE idRegistro = :idRegistro")
     suspend fun eliminarRegistro(idRegistro: Long)
+
+    @Query("SELECT * FROM users WHERE alias = :alias AND password = :password LIMIT 1")
+    suspend fun loginUsuario(alias: String, password: String): Usuario?
 }

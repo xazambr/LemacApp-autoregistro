@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,7 +31,8 @@ import androidx.compose.ui.platform.LocalContext
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistorialScreen(
-    historialViewModel: HistorialViewModel
+    historialViewModel: HistorialViewModel,
+    onEditarRegistro: (Registro) -> Unit = {}
 ) {
     val uiState by historialViewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -97,7 +99,10 @@ fun HistorialScreen(
                     items(registrosFiltrados, key = { it.idRegistro }) { registro ->
                         ItemRegistroHistorial(
                             registro = registro,
-                            onEliminar = { historialViewModel.eliminarRegistro(registro.idRegistro) }
+                            onEliminar = { historialViewModel.eliminarRegistro(registro.idRegistro)},
+                            onEditar = {onEditarRegistro(registro)}
+
+
                         )
                     }
                 }
@@ -140,7 +145,8 @@ private fun FiltrosAmbitoRow(
 @Composable
 private fun ItemRegistroHistorial(
     registro: Registro,
-    onEliminar: () -> Unit
+    onEliminar: () -> Unit,
+    onEditar: () -> Unit
 ) {
     val formatoFecha = SimpleDateFormat("dd/MM/yyyy - HH:mm", Locale.getDefault())
     val fechaFormateada = formatoFecha.format(Date(registro.fechaHora))
@@ -194,14 +200,23 @@ private fun ItemRegistroHistorial(
                     color = MaterialTheme.colorScheme.outline
                 )
             }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onEditar) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = "Editar registro",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
 
-            IconButton(onClick = onEliminar) {
-                Icon(
-                    imageVector = Icons.Default.Delete,
-                    contentDescription = "Eliminar registro",
-                    tint = MaterialTheme.colorScheme.error
-                )
+                IconButton(onClick = onEliminar) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "Eliminar registro",
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
             }
         }
     }
-}
+    }

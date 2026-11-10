@@ -6,6 +6,7 @@ import com.example.lemacapp.model.RegistroAdicciones
 import com.example.lemacapp.model.RegistroAnimo
 import com.example.lemacapp.model.RegistroDBT
 import com.example.lemacapp.model.RegistroNeurodesarrollo
+import com.example.lemacapp.model.Usuario
 import kotlinx.coroutines.flow.Flow
 
 class RegistroRepository(private val registroDAO: RegistroDAO) {
@@ -20,6 +21,10 @@ class RegistroRepository(private val registroDAO: RegistroDAO) {
         registroDAO.guardarRegistroAdiccionesCompleto(registro, adicciones)
     }
 
+    suspend fun actualizarRegistroDBT(registro: Registro, dbt: RegistroDBT) {
+        registroDAO.actualizarRegistroDBTCompleto(registro, dbt)
+    }
+
     suspend fun eliminarRegistro(idRegistro: Long) {
         registroDAO.eliminarRegistro(idRegistro)
     }
@@ -30,5 +35,9 @@ class RegistroRepository(private val registroDAO: RegistroDAO) {
 
     suspend fun guardarRegistroDBT(registro: Registro, dbt: RegistroDBT) {
         registroDAO.guardarRegistroDBTCompleto(registro, dbt)
+    }
+
+    suspend fun loginUsuario(alias: String, password: String): Usuario? {
+        return registroDAO.loginUsuario(alias, password)
     }
 }

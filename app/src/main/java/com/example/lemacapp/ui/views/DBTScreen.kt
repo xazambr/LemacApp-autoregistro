@@ -145,7 +145,7 @@ fun DBTScreen(
             Spacer(modifier = Modifier.weight(1f))
 
             Button(
-                onClick = { viewModel.guardarRegistro() },
+                onClick = { viewModel.guardarOActualizarRegistro() },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Guardar Registro DBT", fontWeight = FontWeight.Bold)

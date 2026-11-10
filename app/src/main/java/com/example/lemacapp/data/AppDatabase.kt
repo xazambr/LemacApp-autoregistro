@@ -9,6 +9,7 @@ import com.example.lemacapp.model.RegistroAdicciones
 import com.example.lemacapp.model.RegistroAnimo
 import com.example.lemacapp.model.RegistroDBT
 import com.example.lemacapp.model.RegistroNeurodesarrollo
+import com.example.lemacapp.model.Usuario
 
 @Database(
     entities = [
@@ -16,9 +17,12 @@ import com.example.lemacapp.model.RegistroNeurodesarrollo
         RegistroAnimo::class,
         RegistroNeurodesarrollo::class,
         RegistroDBT::class,
-        RegistroAdicciones::class
+        RegistroAdicciones::class,
+        Usuario::class
+
+
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
