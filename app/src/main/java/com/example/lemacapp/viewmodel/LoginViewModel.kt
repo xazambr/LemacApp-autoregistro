@@ -35,6 +35,14 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(password = newPassword, errorMessage = null) }
     }
 
+    fun onConsentimientoChange(aceptado: Boolean) {
+        _uiState.update { it.copy(consentimientoAceptado = aceptado) }
+    }
+
+    fun toggleDialogoConsentimiento(mostrar: Boolean) {
+        _uiState.update { it.copy(mostrarDialogoConsentimiento = mostrar) }
+    }
+
     fun login() {
         val currentAlias = _uiState.value.alias.trim()
         val currentPassword = _uiState.value.password.trim()
@@ -42,6 +50,21 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         if (currentAlias.isEmpty() || currentPassword.isEmpty()) {
             _uiState.update { it.copy(errorMessage = "Por favor completa todos los campos") }
             return
+        }
+
+        fun onConsentimientoChange(aceptado: Boolean){
+            _uiState.update { it.copy(consentimientoAceptado = aceptado) }
+        }
+
+        fun toggleDialogoConsentimiento(mostrar: Boolean){
+            _uiState.update { it.copy(mostrarDialogoConsentimiento = mostrar) }
+        }
+
+        fun onLoginClick(onLoginSuccess: () -> Unit){
+            if(!_uiState.value.consentimientoAceptado){
+                return
+            }
+            onLoginSuccess()
         }
 
         viewModelScope.launch {
