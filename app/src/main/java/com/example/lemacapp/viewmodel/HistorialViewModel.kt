@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.lemacapp.data.AppDatabase
+import com.example.lemacapp.model.Registro
 import com.example.lemacapp.ui.uistate.HistorialUiState
 import com.example.lemacapp.repository.RegistroRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +25,7 @@ class HistorialViewModel(application: Application) : AndroidViewModel(applicatio
         val dao = AppDatabase.getInstance(application).registroDao()
         repository = RegistroRepository(dao)
         observarRegistros()
+        sincronizarHistorial() // Intenta traer cambios remotos al abrir historial
     }
 
     private fun observarRegistros() {
@@ -41,15 +43,59 @@ class HistorialViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    // READ remoto (Retrofit GET)
+    fun sincronizarHistorial() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, error = null) }
+            try {
+                repository.sincronizarDesdeServidor()
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        mensajeExito = "Sincronizado con el servidor"
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        error = "Sin conexión: mostrando datos locales"
+                    )
+                }
+            }
+        }
+    }
+
+    // UPDATE (Room + Retrofit PUT con marca "editado")
+    fun actualizarRegistro(registro: Registro) {
+        viewModelScope.launch {
+            repository.editarRegistro(registro)
+            _uiState.update {
+                it.copy(mensajeExito = "Registro actualizado y marcado como editado.")
+            }
+        }
+    }
+
+    // DELETE lógico (Room + Retrofit PATCH)
+    fun eliminarRegistro(idRegistro: Long) {
+        viewModelScope.launch {
+            repository.eliminarRegistro(idRegistro)
+            _uiState.update {
+                it.copy(mensajeExito = "Registro eliminado con éxito.")
+            }
+        }
+    }
+
     fun seleccionarFiltro(ambito: String) {
         _uiState.update { it.copy(filtroAmbito = ambito) }
     }
 
-    fun eliminarRegistro(idRegistro: Long) {
-        viewModelScope.launch {
-            repository.eliminarRegistro(idRegistro)
-            _uiState.update { it.copy(mensajeExito = "Registro eliminado con éxito.") }
-        }
+    fun limpiarMensajeExito() {
+        _uiState.update { it.copy(mensajeExito = null) }
+    }
+
+    fun limpiarError() {
+        _uiState.update { it.copy(error = null) }
     }
 
     companion object {
@@ -62,9 +108,5 @@ class HistorialViewModel(application: Application) : AndroidViewModel(applicatio
                 throw IllegalArgumentException("Clase ViewModel desconocida")
             }
         }
-    }
-
-    fun limpiarMensajeExito() {
-        _uiState.update { it.copy(mensajeExito = null) }
     }
 }

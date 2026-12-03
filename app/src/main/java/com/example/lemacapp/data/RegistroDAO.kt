@@ -70,12 +70,17 @@ interface RegistroDAO {
         actualizarRegistroDBT(dbt)
     }
 
-    @Query("SELECT * FROM registros ORDER BY fechaHora DESC")
+    @Query("SELECT * FROM registros WHERE eliminado = 0 ORDER BY fechaHora DESC")
     fun obtenerTodosLosRegistros(): Flow<List<Registro>>
-
-    @Query("DELETE FROM registros WHERE idRegistro = :idRegistro")
-    suspend fun eliminarRegistro(idRegistro: Long)
+    @Query("UPDATE registros SET eliminado = 1, ultimaModificacion = :fechaModificacion, sincronizado = 0 WHERE idRegistro = :idRegistro")
+    suspend fun eliminarRegistro(idRegistro: Long, fechaModificacion: Long = System.currentTimeMillis())
 
     @Query("SELECT * FROM users WHERE alias = :alias AND password = :password LIMIT 1")
     suspend fun loginUsuario(alias: String, password: String): Usuario?
+
+    @Query("UPDATE registros SET eliminado = 1, ultimaModificacion = :fechaUtc, sincronizado = 0 WHERE idRegistro = :idRegistro")
+    suspend fun marcarComoEliminado(idRegistro: Long, fechaUtc: Long = System.currentTimeMillis())
+
+    @Query("UPDATE registros SET sincronizado = 1 WHERE idRegistro = :idRegistro")
+    suspend fun marcarSincronizado(idRegistro: Long)
 }

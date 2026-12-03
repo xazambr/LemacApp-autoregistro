@@ -1,7 +1,5 @@
 package com.example.lemacapp.ui.views
 
-import android.app.Application
-import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -10,23 +8,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.lemacapp.model.Registro
 import com.example.lemacapp.viewmodel.HistorialViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import androidx.compose.ui.platform.LocalContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -37,10 +32,19 @@ fun HistorialScreen(
     val uiState by historialViewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    LaunchedEffect(uiState.mensajeExito) {
+    // Estados locales para los diálogos de Confirmación de Borrado y Edición (Regla 4.3)
+    var registroAEliminar by remember { mutableStateOf<Registro?>(null) }
+    var registroAEditar by remember { mutableStateOf<Registro?>(null) }
+    var nuevoTextoActividad by remember { mutableStateOf("") }
+
+    LaunchedEffect(uiState.mensajeExito, uiState.error) {
         uiState.mensajeExito?.let { mensaje ->
             snackbarHostState.showSnackbar(mensaje)
             historialViewModel.limpiarMensajeExito()
+        }
+        uiState.error?.let { errorMsg ->
+            snackbarHostState.showSnackbar(errorMsg)
+            historialViewModel.limpiarError()
         }
     }
 
@@ -52,10 +56,87 @@ fun HistorialScreen(
         }
     }
 
+    // Diálogo de confirmación antes de eliminar (Regla 4.3)
+    registroAEliminar?.let { registro ->
+        AlertDialog(
+            onDismissRequest = { registroAEliminar = null },
+            title = { Text("Confirmar eliminación", fontWeight = FontWeight.Bold) },
+            text = {
+                Text("¿Estás seguro de que deseas eliminar este registro de ${registro.ambito}? Esta acción se sincronizará con el servidor.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        historialViewModel.eliminarRegistro(registro.idRegistro)
+                        registroAEliminar = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Eliminar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { registroAEliminar = null }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+
+    // Diálogo de edición rápida (Regla 4.3: marca el registro como "editado")
+    registroAEditar?.let { registro ->
+        AlertDialog(
+            onDismissRequest = { registroAEditar = null },
+            title = { Text("Editar registro (${registro.ambito})", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "La modificación conservará la trazabilidad y mostrará la marca 'Editado'.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    OutlinedTextField(
+                        value = nuevoTextoActividad,
+                        onValueChange = { nuevoTextoActividad = it },
+                        label = { Text("Descripción / Actividad") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (nuevoTextoActividad.isNotBlank()) {
+                            historialViewModel.actualizarRegistro(
+                                registro.copy(tipoActividad = nuevoTextoActividad.trim())
+                            )
+                            registroAEditar = null
+                        }
+                    }
+                ) {
+                    Text("Guardar cambios")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { registroAEditar = null }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Historial de Registros", fontWeight = FontWeight.Bold) }
+                title = { Text("Historial de Registros", fontWeight = FontWeight.Bold) },
+                actions = {
+                    // Botón manual para sincronizar con Retrofit
+                    IconButton(onClick = { historialViewModel.sincronizarHistorial() }) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "Sincronizar con servidor"
+                        )
+                    }
+                }
             )
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
@@ -99,10 +180,12 @@ fun HistorialScreen(
                     items(registrosFiltrados, key = { it.idRegistro }) { registro ->
                         ItemRegistroHistorial(
                             registro = registro,
-                            onEliminar = { historialViewModel.eliminarRegistro(registro.idRegistro)},
-                            onEditar = {onEditarRegistro(registro)}
-
-
+                            onEliminar = { registroAEliminar = registro },
+                            onEditar = {
+                                nuevoTextoActividad = registro.tipoActividad
+                                registroAEditar = registro
+                                onEditarRegistro(registro)
+                            }
                         )
                     }
                 }
@@ -172,18 +255,39 @@ private fun ItemRegistroHistorial(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Surface(
-                    color = colorChip,
-                    shape = RoundedCornerShape(8.dp),
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.padding(bottom = 6.dp)
                 ) {
-                    Text(
-                        text = etiquetaAmbito,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.Black
-                    )
+                    Surface(
+                        color = colorChip,
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(
+                            text = etiquetaAmbito,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.Black
+                        )
+                    }
+
+                    // Marca obligatoria "Editado" (Regla 4.3)
+                    if (registro.editado) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            shape = RoundedCornerShape(6.dp)
+                        ) {
+                            Text(
+                                text = "Editado",
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+                    }
                 }
 
                 Text(
@@ -194,12 +298,24 @@ private fun ItemRegistroHistorial(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                Text(
-                    text = fechaFormateada,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = fechaFormateada,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+
+                    Text(
+                        text = if (registro.sincronizado) "• Sincronizado" else "• Pendiente",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (registro.sincronizado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                    )
+                }
             }
+
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onEditar) {
                     Icon(
@@ -219,4 +335,4 @@ private fun ItemRegistroHistorial(
             }
         }
     }
-    }
+}
