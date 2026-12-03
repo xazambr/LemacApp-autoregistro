@@ -1,12 +1,16 @@
 package com.example.lemacapp.navigation
 
 import android.app.Application
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -30,6 +34,7 @@ import com.example.lemacapp.viewmodel.AdiccionesViewModel
 import com.example.lemacapp.viewmodel.AnimoViewModel
 import com.example.lemacapp.viewmodel.DBTViewModel
 import com.example.lemacapp.viewmodel.HistorialViewModel
+import com.example.lemacapp.viewmodel.LoginViewModel
 import com.example.lemacapp.viewmodel.NeurodesarrolloViewModel
 import com.example.lemacapp.viewmodel.RegistroHoyViewModel
 
@@ -56,7 +61,14 @@ fun AppNavigation() {
         ) {
             // 1. Login
             composable("login") {
+                val context = LocalContext.current
+                val application = context.applicationContext as Application
+                val loginViewModel: LoginViewModel = viewModel(
+                    factory = LoginViewModel.Factory(application)
+                )
+
                 LoginScreen(
+                    viewModel = loginViewModel,
                     onLoginSuccess = { _ ->
                         navController.navigate(BottomNavItem.Inicio.route) {
                             popUpTo("login") { inclusive = true }
@@ -68,7 +80,9 @@ fun AppNavigation() {
             // 2. Pantalla Principal / Inicio
             composable(BottomNavItem.Inicio.route) {
                 HomeScreen(
-                    onIniciarRegistroHoy = { navController.navigate("registro_hoy") },
+                    onIniciarRegistroHoy = {
+                        navController.navigate("registro_hoy")
+                    },
                     onNavegarAmbito = { ambito ->
                         when (ambito) {
                             "animo" -> navController.navigate("animo")
@@ -92,6 +106,89 @@ fun AppNavigation() {
             }
 
             // 4. Pantalla de Ajustes / Recordatorios (Barra Inferior)
+            composable(BottomNavItem.Ajustes.route) {
+                val context = LocalContext.current
+                var recordatoriosActivos by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
+
+                androidx.compose.foundation.lazy.LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(20.dp),
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)
+                ) {
+                    item {
+                        androidx.compose.material3.Text(
+                            text = "Ajustes y Perfil",
+                            style = androidx.compose.material3.MaterialTheme.typography.headlineSmall,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                        )
+                    }
+
+                    // Regla 1.3: Recordatorio local configurable y genérico
+                    item {
+                        androidx.compose.material3.Card(modifier = Modifier.fillMaxWidth()) {
+                            androidx.compose.foundation.layout.Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                            ) {
+                                androidx.compose.foundation.layout.Column(modifier = Modifier.weight(1f)) {
+                                    androidx.compose.material3.Text(
+                                        text = "Recordatorio diario",
+                                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                                    )
+                                    androidx.compose.material3.Text(
+                                        text = "Notificación genérica sin datos sensibles en pantalla de bloqueo.",
+                                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                                androidx.compose.material3.Switch(
+                                    checked = recordatoriosActivos,
+                                    onCheckedChange = { recordatoriosActivos = it }
+                                )
+                            }
+                        }
+                    }
+
+                    // Regla 2.1: Revisión de consentimiento informado
+                    item {
+                        androidx.compose.material3.Card(modifier = Modifier.fillMaxWidth()) {
+                            androidx.compose.foundation.layout.Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
+                            ) {
+                                androidx.compose.material3.Text(
+                                    text = "Mis datos y Consentimiento",
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                                )
+                                androidx.compose.material3.Text(
+                                    text = "Versión v1.0 aceptada • Objetivo personal: Mantener racha sin impulsos",
+                                    style = androidx.compose.material3.MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                    }
+
+                    // Regla 2.1 y 2.2: Cierre de sesión obligatorio
+                    item {
+                        androidx.compose.material3.Button(
+                            onClick = {
+                                navController.navigate("login") {
+                                    popUpTo(0) { inclusive = true }
+                                }
+                            },
+                            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                                containerColor = androidx.compose.material3.MaterialTheme.colorScheme.error
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            androidx.compose.material3.Text("Cerrar Sesión")
+                        }
+                    }
+                }
+            }
 
             // 5. Flujo Unificado: Registro de Hoy (Check-in rápido)
             composable("registro_hoy") {

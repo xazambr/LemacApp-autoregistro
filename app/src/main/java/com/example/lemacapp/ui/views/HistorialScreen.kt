@@ -1,188 +1,430 @@
 package com.example.lemacapp.ui.views
 
-import android.app.Application
-import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.lemacapp.model.Registro
+import com.example.lemacapp.model.*
 import com.example.lemacapp.viewmodel.HistorialViewModel
 import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import androidx.compose.ui.platform.LocalContext
+import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistorialScreen(
-    historialViewModel: HistorialViewModel,
-    onEditarRegistro: (Registro) -> Unit = {}
+    historialViewModel: HistorialViewModel
 ) {
-    val uiState by historialViewModel.uiState.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
+    val uiState by historialViewModel.uiState.collectAsState()
+    var registroAEliminar by remember { mutableStateOf<Registro?>(null) }
 
-    LaunchedEffect(uiState.mensajeExito) {
-        uiState.mensajeExito?.let { mensaje ->
-            snackbarHostState.showSnackbar(mensaje)
-            historialViewModel.limpiarMensajeExito()
-        }
-    }
-
-    val registrosFiltrados = remember(uiState.registros, uiState.filtroAmbito) {
-        if (uiState.filtroAmbito == "TODOS") {
-            uiState.registros
-        } else {
-            uiState.registros.filter { it.ambito == uiState.filtroAmbito }
-        }
+    val filtros = listOf("TODOS", "ANIMO", "DBT", "ADICCIONES", "NEURODESARROLLO")
+    val registrosFiltrados = if (uiState.filtroAmbito == "TODOS") {
+        uiState.registros
+    } else {
+        uiState.registros.filter { it.ambito.equals(uiState.filtroAmbito, ignoreCase = true) }
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Historial de Registros", fontWeight = FontWeight.Bold) }
+                title = { Text("Historial de Registros", fontWeight = FontWeight.Bold) },
+                actions = {
+                    IconButton(onClick = { historialViewModel.sincronizarHistorial() }) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "Sincronizar con servidor"
+                        )
+                    }
+                }
             )
-        },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
-    ) { innerPadding ->
+        }
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(padding)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            FiltrosAmbitoRow(
-                filtroSeleccionado = uiState.filtroAmbito,
-                onSeleccionarFiltro = { historialViewModel.seleccionarFiltro(it) }
-            )
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(filtros) { filtro ->
+                    FilterChip(
+                        selected = uiState.filtroAmbito == filtro,
+                        onClick = { historialViewModel.seleccionarFiltro(filtro) },
+                        label = { Text(filtro) }
+                    )
+                }
+            }
 
             if (uiState.isLoading) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
-            } else if (registrosFiltrados.isEmpty()) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
+
+            uiState.mensajeExito?.let { msg ->
+                AssistChip(
+                    onClick = { historialViewModel.limpiarMensajeExito() },
+                    label = { Text(msg) }
+                )
+            }
+
+            if (registrosFiltrados.isEmpty() && !uiState.isLoading) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "No hay registros guardados en este ámbito.",
-                        color = Color.Gray,
+                        text = "No hay registros disponibles en este ámbito.",
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
             } else {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(vertical = 8.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
                     items(registrosFiltrados, key = { it.idRegistro }) { registro ->
                         ItemRegistroHistorial(
                             registro = registro,
-                            onEliminar = { historialViewModel.eliminarRegistro(registro.idRegistro)},
-                            onEditar = {onEditarRegistro(registro)}
-
-
+                            onEditar = { historialViewModel.iniciarEdicion(registro) },
+                            onEliminar = { registroAEliminar = registro }
                         )
                     }
                 }
             }
         }
     }
-}
 
-@Composable
-private fun FiltrosAmbitoRow(
-    filtroSeleccionado: String,
-    onSeleccionarFiltro: (String) -> Unit
-) {
-    val ambitos = listOf(
-        "TODOS" to "Todos",
-        "ANIMO" to "Ánimo",
-        "NEURODESARROLLO" to "Neurodesarrollo",
-        "DBT" to "DBT",
-        "ADICCIONES" to "Adicciones"
-    )
+    // DIÁLOGO DINÁMICO DE EDICIÓN CON LOS CAMPOS EXACTOS DE TUS MODELOS
+    uiState.registroEnEdicion?.let { registro ->
+        AlertDialog(
+            onDismissRequest = { historialViewModel.cancelarEdicion() },
+            title = {
+                Text(
+                    text = "Editar Registro (${registro.ambito})",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    when (registro.ambito.uppercase()) {
+                        "ANIMO" -> {
+                            val animo = uiState.detalleAnimo ?: RegistroAnimo(
+                                idRegistro = registro.idRegistro,
+                                nivelDepresion = 0,
+                                nivelElevacion = 0,
+                                horasSueno = 7f,
+                                contexto = ""
+                            )
+                            var dep by remember(animo) { mutableStateOf(animo.nivelDepresion) }
+                            var elev by remember(animo) { mutableStateOf(animo.nivelElevacion) }
+                            var sueno by remember(animo) { mutableStateOf(animo.horasSueno.toString()) }
+                            var contexto by remember(animo) { mutableStateOf(animo.contexto) }
+                            var nota by remember(animo) { mutableStateOf(animo.notaOpcional ?: "") }
 
-    LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(vertical = 4.dp)
-    ) {
-        items(ambitos.size) { index ->
-            val (clave, etiqueta) = ambitos[index]
-            val seleccionado = clave == filtroSeleccionado
+                            Text("Depresión: $dep / 4")
+                            Slider(
+                                value = dep.toFloat(),
+                                onValueChange = { dep = it.toInt() },
+                                valueRange = 0f..4f,
+                                steps = 3
+                            )
 
-            FilterChip(
-                selected = seleccionado,
-                onClick = { onSeleccionarFiltro(clave) },
-                label = { Text(etiqueta) },
-                shape = RoundedCornerShape(16.dp)
-            )
-        }
+                            Text("Elevación: $elev / 4")
+                            Slider(
+                                value = elev.toFloat(),
+                                onValueChange = { elev = it.toInt() },
+                                valueRange = 0f..4f,
+                                steps = 3
+                            )
+
+                            OutlinedTextField(
+                                value = sueno,
+                                onValueChange = { sueno = it },
+                                label = { Text("Horas de sueño") },
+                                singleLine = true
+                            )
+                            OutlinedTextField(
+                                value = contexto,
+                                onValueChange = { contexto = it },
+                                label = { Text("Contexto") }
+                            )
+                            OutlinedTextField(
+                                value = nota,
+                                onValueChange = { nota = it },
+                                label = { Text("Nota opcional") }
+                            )
+
+                            Button(
+                                onClick = {
+                                    historialViewModel.confirmarEdicionAnimo(
+                                        animo.copy(
+                                            idRegistro = registro.idRegistro,
+                                            nivelDepresion = dep,
+                                            nivelElevacion = elev,
+                                            horasSueno = sueno.toFloatOrNull() ?: animo.horasSueno,
+                                            contexto = contexto,
+                                            notaOpcional = nota.ifBlank { null }
+                                        )
+                                    )
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Guardar cambios")
+                            }
+                        }
+
+                        "DBT" -> {
+                            val dbt = uiState.detalleDBT ?: RegistroDBT(
+                                idRegistro = registro.idRegistro,
+                                situacionEmocionAsociada = "",
+                                habilidadPracticada = "Respiración consciente",
+                                nivelIntensidadEmocional = 2,
+                                utilidadPercibida = "Útil"
+                            )
+                            var situacion by remember(dbt) { mutableStateOf(dbt.situacionEmocionAsociada) }
+                            var habilidad by remember(dbt) { mutableStateOf(dbt.habilidadPracticada) }
+                            var intensidad by remember(dbt) { mutableStateOf(dbt.nivelIntensidadEmocional) }
+                            var utilidad by remember(dbt) { mutableStateOf(dbt.utilidadPercibida) }
+
+                            OutlinedTextField(
+                                value = situacion,
+                                onValueChange = { situacion = it },
+                                label = { Text("Situación / Emoción asociada") }
+                            )
+                            OutlinedTextField(
+                                value = habilidad,
+                                onValueChange = { habilidad = it },
+                                label = { Text("Habilidad practicada") }
+                            )
+                            Text("Intensidad Emocional: $intensidad / 4")
+                            Slider(
+                                value = intensidad.toFloat(),
+                                onValueChange = { intensidad = it.toInt() },
+                                valueRange = 0f..4f,
+                                steps = 3
+                            )
+                            OutlinedTextField(
+                                value = utilidad,
+                                onValueChange = { utilidad = it },
+                                label = { Text("Utilidad percibida") }
+                            )
+
+                            Button(
+                                onClick = {
+                                    historialViewModel.confirmarEdicionDBT(
+                                        dbt.copy(
+                                            idRegistro = registro.idRegistro,
+                                            situacionEmocionAsociada = situacion,
+                                            habilidadPracticada = habilidad,
+                                            nivelIntensidadEmocional = intensidad,
+                                            utilidadPercibida = utilidad
+                                        )
+                                    )
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Guardar cambios")
+                            }
+                        }
+
+                        "ADICCIONES" -> {
+                            val adic = uiState.detalleAdicciones ?: RegistroAdicciones(
+                                idRegistro = registro.idRegistro,
+                                nivelCraving = 1,
+                                desencadenante = "",
+                                accionProtectora = ""
+                            )
+                            var craving by remember(adic) { mutableStateOf(adic.nivelCraving) }
+                            var trigger by remember(adic) { mutableStateOf(adic.desencadenante) }
+                            var accion by remember(adic) { mutableStateOf(adic.accionProtectora) }
+
+                            Text("Nivel de Craving: $craving / 4")
+                            Slider(
+                                value = craving.toFloat(),
+                                onValueChange = { craving = it.toInt() },
+                                valueRange = 0f..4f,
+                                steps = 3
+                            )
+                            OutlinedTextField(
+                                value = trigger,
+                                onValueChange = { trigger = it },
+                                label = { Text("Desencadenante") }
+                            )
+                            OutlinedTextField(
+                                value = accion,
+                                onValueChange = { accion = it },
+                                label = { Text("Acción protectora") }
+                            )
+
+                            Button(
+                                onClick = {
+                                    historialViewModel.confirmarEdicionAdicciones(
+                                        adic.copy(
+                                            idRegistro = registro.idRegistro,
+                                            nivelCraving = craving,
+                                            desencadenante = trigger,
+                                            accionProtectora = accion
+                                        )
+                                    )
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Guardar cambios")
+                            }
+                        }
+
+                        else -> {
+                            val neuro = uiState.detalleNeuro ?: RegistroNeurodesarrollo(
+                                idRegistro = registro.idRegistro,
+                                rutinaTarea = registro.tipoActividad,
+                                contexto = "",
+                                estrategiaUtilizada = "",
+                                resultadoPercibido = "",
+                                situacionSobrecarga = ""
+                            )
+                            var rutina by remember(neuro) { mutableStateOf(neuro.rutinaTarea) }
+                            var contexto by remember(neuro) { mutableStateOf(neuro.contexto) }
+                            var estrategia by remember(neuro) { mutableStateOf(neuro.estrategiaUtilizada) }
+                            var resultado by remember(neuro) { mutableStateOf(neuro.resultadoPercibido) }
+                            var sobrecarga by remember(neuro) { mutableStateOf(neuro.situacionSobrecarga ?: "") }
+
+                            OutlinedTextField(
+                                value = rutina,
+                                onValueChange = { rutina = it },
+                                label = { Text("Rutina o Tarea") }
+                            )
+                            OutlinedTextField(
+                                value = contexto,
+                                onValueChange = { contexto = it },
+                                label = { Text("Contexto") }
+                            )
+                            OutlinedTextField(
+                                value = estrategia,
+                                onValueChange = { estrategia = it },
+                                label = { Text("Estrategia utilizada") }
+                            )
+                            OutlinedTextField(
+                                value = resultado,
+                                onValueChange = { resultado = it },
+                                label = { Text("Resultado percibido") }
+                            )
+                            OutlinedTextField(
+                                value = sobrecarga,
+                                onValueChange = { sobrecarga = it },
+                                label = { Text("Situación de sobrecarga") }
+                            )
+
+                            Button(
+                                onClick = {
+                                    historialViewModel.confirmarEdicionNeuro(
+                                        neuro.copy(
+                                            idRegistro = registro.idRegistro,
+                                            rutinaTarea = rutina,
+                                            contexto = contexto,
+                                            estrategiaUtilizada = estrategia,
+                                            resultadoPercibido = resultado,
+                                            situacionSobrecarga = sobrecarga
+                                        )
+                                    )
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Guardar cambios")
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { historialViewModel.cancelarEdicion() }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+
+    // DIÁLOGO DE CONFIRMACIÓN DE BORRADO LÓGICO
+    registroAEliminar?.let { registro ->
+        AlertDialog(
+            onDismissRequest = { registroAEliminar = null },
+            title = { Text("Eliminar registro", fontWeight = FontWeight.Bold) },
+            text = { Text("¿Seguro que deseas eliminar este registro? Esta acción ocultará el registro de tu historial.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        historialViewModel.eliminarRegistro(registro.idRegistro)
+                        registroAEliminar = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Eliminar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { registroAEliminar = null }) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
 }
 
 @Composable
 private fun ItemRegistroHistorial(
     registro: Registro,
-    onEliminar: () -> Unit,
-    onEditar: () -> Unit
+    onEditar: () -> Unit,
+    onEliminar: () -> Unit
 ) {
-    val formatoFecha = SimpleDateFormat("dd/MM/yyyy - HH:mm", Locale.getDefault())
+    val formatoFecha = remember { SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()) }
     val fechaFormateada = formatoFecha.format(Date(registro.fechaHora))
-
-    val (colorChip, etiquetaAmbito) = when (registro.ambito) {
-        "ANIMO" -> Color(0xFFFFF3E0) to "Ánimo"
-        "NEURODESARROLLO" -> Color(0xFFE3F2FD) to "Neurodesarrollo"
-        "DBT" -> Color(0xFFE8F5E9) to "DBT"
-        "ADICCIONES" -> Color(0xFFF3E5F5) to "Adicciones"
-        else -> Color.LightGray to registro.ambito
-    }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
             modifier = Modifier
-                .padding(16.dp)
-                .fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Surface(
-                    color = colorChip,
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.padding(bottom = 6.dp)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = etiquetaAmbito,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        text = registro.ambito,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
+                    if (registro.editado) {
+                        Text(
+                            text = "• Editado",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.tertiary
+                        )
+                    }
+                    Text(
+                        text = if (registro.sincronizado) "• Sincronizado" else "• Local",
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.Black
+                        color = MaterialTheme.colorScheme.secondary
                     )
                 }
 
@@ -192,23 +434,20 @@ private fun ItemRegistroHistorial(
                     fontWeight = FontWeight.SemiBold
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
-
                 Text(
                     text = fechaFormateada,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
+
+            Row {
                 IconButton(onClick = onEditar) {
                     Icon(
                         imageVector = Icons.Default.Edit,
-                        contentDescription = "Editar registro",
-                        tint = MaterialTheme.colorScheme.primary
+                        contentDescription = "Editar registro"
                     )
                 }
-
                 IconButton(onClick = onEliminar) {
                     Icon(
                         imageVector = Icons.Default.Delete,
@@ -219,4 +458,4 @@ private fun ItemRegistroHistorial(
             }
         }
     }
-    }
+}

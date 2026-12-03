@@ -14,10 +14,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.lemacapp.ui.theme.CardBackground
 import com.example.lemacapp.ui.theme.PrimaryAccent
 import com.example.lemacapp.ui.theme.PrimaryText
@@ -32,21 +30,61 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(
-    viewModel: LoginViewModel = viewModel(),
+    viewModel: LoginViewModel,
     onLoginSuccess: (String) -> Unit = {}
 ) {
 
 
     val uiState by viewModel.uiState.collectAsState()
+    val usuarioLogueado = uiState.userLoggedIn
 
-    LaunchedEffect(uiState.isSuccess) {
-        if (uiState.isSuccess && uiState.userLoggedIn != null) {
-            onLoginSuccess(uiState.userLoggedIn!!.alias)
+    // Navega al Home solo cuando el login fue exitoso Y el consentimiento está aceptado
+    LaunchedEffect(uiState.isSuccess, usuarioLogueado?.consentimientoAceptado) {
+        if (uiState.isSuccess && usuarioLogueado != null && usuarioLogueado.consentimientoAceptado) {
+            onLoginSuccess(usuarioLogueado.alias)
         }
+    }
+
+    // Diálogo obligatorio de Consentimiento Informado (Regla 2.1) si aún no lo acepta
+    if (uiState.isSuccess && usuarioLogueado != null && !usuarioLogueado.consentimientoAceptado) {
+        AlertDialog(
+            onDismissRequest = { /* No permite cerrar sin aceptar */ },
+            title = {
+                Text(
+                    text = "Consentimiento Informado (v1.0)",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Esta aplicación es una herramienta personal de autorregistro y apoyo emocional.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        text = "No reemplaza atención médica ni psicológica profesional, ni constituye un servicio de urgencias con supervisión en tiempo real.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        text = "Al continuar, aceptas el almacenamiento local y sincronizado de tus registros personales.",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = { viewModel.aceptarConsentimiento(usuarioLogueado) },
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryAccent),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Aceptar y Continuar", color = Color.White)
+                }
+            }
+        )
     }
 
     Box(
@@ -61,8 +99,6 @@ fun LoginScreen(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier.fillMaxWidth()
         ) {
-
-            // Título principal con estilo elegante
             Text(
                 text = "Bienvenido/a",
                 fontSize = 32.sp,
@@ -83,7 +119,6 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // Card contenedora del formulario
             Card(
                 shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(containerColor = CardBackground),
@@ -107,6 +142,7 @@ fun LoginScreen(
                         ),
                         modifier = Modifier.fillMaxWidth()
                     )
+
                     Spacer(modifier = Modifier.height(12.dp))
 
                     OutlinedTextField(
@@ -124,10 +160,7 @@ fun LoginScreen(
                             unfocusedContainerColor = SoftBackground
                         ),
                         modifier = Modifier.fillMaxWidth()
-
                     )
-
-
 
                     if (uiState.errorMessage != null) {
                         Spacer(modifier = Modifier.height(8.dp))
@@ -140,45 +173,6 @@ fun LoginScreen(
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Checkbox(
-                            checked = uiState.consentimientoAceptado,
-                            onCheckedChange = { viewModel.onConsentimientoChange(it) }
-                        )
-
-                        val annotatedText = buildAnnotatedString {
-                            append("He leído y acepto el ")
-                            withStyle(
-                                style = SpanStyle(
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold,
-                                    textDecoration = TextDecoration.Underline
-                                )
-                            ) {
-                                append("Consentimiento Informado y Política de Privacidad")
-                            }
-                        }
-
-                        Text(
-                            text = annotatedText,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier
-                                .padding(start = 4.dp)
-                                .clickable { viewModel.toggleDialogoConsentimiento(true) }
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-                    // ---> HASTA AQUÍ <---
-
-                    // Botón de Ingreso
                     Button(
 
                         onClick = { viewModel.login() },
@@ -227,49 +221,3 @@ fun LoginScreen(
         }
     }
 }
-
-@Composable
-fun ConsentimientoDialog(
-    onDismiss: () -> Unit,
-    onAceptar: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = "Consentimiento Informado",
-                style = MaterialTheme.typography.titleLarge
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier
-                    .heightIn(max = 350.dp)
-                    .verticalScroll(rememberScrollState())
-            ) {
-                Text(
-                    text = "1. Propósito de la aplicación:\n" +
-                            "LemacApp es una herramienta de autorregistro personal para el seguimiento de ánimo, hábitos y bienestar. No constituye un diagnóstico médico ni reemplaza la terapia profesional.\n\n" +
-                            "2. Privacidad y Datos:\n" +
-                            "Tus registros se almacenan de forma local en tu dispositivo. Eres responsable de la custodia de tu teléfono.\n\n" +
-                            "3. Situaciones de Crisis:\n" +
-                            "Si te encuentras en una emergencia médica o crisis emocional grave, contacta inmediatamente a los servicios de urgencia de tu localidad.",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-        },
-        confirmButton = {
-            Button(onClick = onAceptar) {
-                Text("Aceptar")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cerrar")
-            }
-        }
-    )
-}
-
-
-

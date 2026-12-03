@@ -55,6 +55,11 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0")
     implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.security:security-crypto:1.1.0-alpha06")
+    implementation(platform("com.squareup.retrofit2:retrofit-bom:3.0.0"))
+    implementation("com.squareup.retrofit2:retrofit")
+    implementation("com.squareup.retrofit2:converter-gson")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
 
     val room_version = "2.8.5"
 

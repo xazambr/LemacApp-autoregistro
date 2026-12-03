@@ -1,21 +1,31 @@
 package com.example.lemacapp.viewmodel
 
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.lemacapp.ui.uistate.LoginUiState
+import com.example.lemacapp.data.AppDatabase
 import com.example.lemacapp.model.Usuario
-import kotlinx.coroutines.delay
+import com.example.lemacapp.repository.RegistroRepository
+import com.example.lemacapp.ui.uistate.LoginUiState
+import com.example.lemacapp.util.SessionManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.util.UUID
 
-class LoginViewModel : ViewModel() {
+class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
+    private val repository: RegistroRepository
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
+
+    init {
+        val dao = AppDatabase.getInstance(application).registroDao()
+        repository = RegistroRepository(dao)
+    }
 
     fun onAliasChanged(newAlias: String) {
         _uiState.update { it.copy(alias = newAlias, errorMessage = null) }
@@ -60,23 +70,50 @@ class LoginViewModel : ViewModel() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
-            // Simulación de respuesta de API/BD de prueba
-            delay(1000)
+            val usuarioValido = repository.autenticarUsuario(currentAlias, currentPassword)
 
-            // Se crea o recupera la entidad User descrita en las entidades
-            val mockUser = Usuario(
-                idUsuario = UUID.randomUUID().toString(),
-                alias = currentAlias,
-                preferencias = "Tema Claro",
-                password = currentPassword
-            )
+            if (usuarioValido != null) {
+                // Guarda el usuario en memoria para que los demás ViewModels usen su idUsuario
+                SessionManager.iniciarSesion(usuarioValido)
 
-            _uiState.update {
-                it.copy(
-                    isLoading = false,
-                    isSuccess = true,
-                    userLoggedIn = mockUser
-                )
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        isSuccess = true,
+                        userLoggedIn = usuarioValido
+                    )
+                }
+            } else {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = "Alias o contraseña incorrectos"
+                    )
+                }
+            }
+        }
+    }
+
+    // Regla 2.1: Si el usuario no tenía aceptado el consentimiento, lo acepta antes de pasar al Home
+    fun aceptarConsentimiento(usuario: Usuario) {
+        val usuarioConConsentimiento = usuario.copy(
+            consentimientoAceptado = true,
+            fechaConsentimiento = System.currentTimeMillis()
+        )
+        SessionManager.iniciarSesion(usuarioConConsentimiento)
+        _uiState.update {
+            it.copy(userLoggedIn = usuarioConConsentimiento)
+        }
+    }
+
+    companion object {
+        fun Factory(application: Application): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                if (modelClass.isAssignableFrom(LoginViewModel::class.java)) {
+                    return LoginViewModel(application) as T
+                }
+                throw IllegalArgumentException("Clase ViewModel desconocida")
             }
         }
     }
