@@ -34,6 +34,7 @@ import com.example.lemacapp.viewmodel.AdiccionesViewModel
 import com.example.lemacapp.viewmodel.AnimoViewModel
 import com.example.lemacapp.viewmodel.DBTViewModel
 import com.example.lemacapp.viewmodel.HistorialViewModel
+import com.example.lemacapp.viewmodel.LoginViewModel
 import com.example.lemacapp.viewmodel.NeurodesarrolloViewModel
 import com.example.lemacapp.viewmodel.RegistroHoyViewModel
 
@@ -60,7 +61,14 @@ fun AppNavigation() {
         ) {
             // 1. Login
             composable("login") {
+                val context = LocalContext.current
+                val application = context.applicationContext as Application
+                val loginViewModel: LoginViewModel = viewModel(
+                    factory = LoginViewModel.Factory(application)
+                )
+
                 LoginScreen(
+                    viewModel = loginViewModel,
                     onLoginSuccess = { _ ->
                         navController.navigate(BottomNavItem.Inicio.route) {
                             popUpTo("login") { inclusive = true }
@@ -72,7 +80,9 @@ fun AppNavigation() {
             // 2. Pantalla Principal / Inicio
             composable(BottomNavItem.Inicio.route) {
                 HomeScreen(
-                    onIniciarRegistroHoy = { navController.navigate("registro_hoy") },
+                    onIniciarRegistroHoy = {
+                        navController.navigate("registro_hoy")
+                    },
                     onNavegarAmbito = { ambito ->
                         when (ambito) {
                             "animo" -> navController.navigate("animo")

@@ -14,10 +14,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.lemacapp.ui.theme.CardBackground
 import com.example.lemacapp.ui.theme.PrimaryAccent
 import com.example.lemacapp.ui.theme.PrimaryText
@@ -25,19 +23,59 @@ import com.example.lemacapp.ui.theme.SecondaryText
 import com.example.lemacapp.ui.theme.SoftBackground
 import com.example.lemacapp.viewmodel.LoginViewModel
 
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(
-    viewModel: LoginViewModel = viewModel(),
+    viewModel: LoginViewModel,
     onLoginSuccess: (String) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val usuarioLogueado = uiState.userLoggedIn
 
-    LaunchedEffect(uiState.isSuccess) {
-        if (uiState.isSuccess && uiState.userLoggedIn != null) {
-            onLoginSuccess(uiState.userLoggedIn!!.alias)
+    // Navega al Home solo cuando el login fue exitoso Y el consentimiento está aceptado
+    LaunchedEffect(uiState.isSuccess, usuarioLogueado?.consentimientoAceptado) {
+        if (uiState.isSuccess && usuarioLogueado != null && usuarioLogueado.consentimientoAceptado) {
+            onLoginSuccess(usuarioLogueado.alias)
         }
+    }
+
+    // Diálogo obligatorio de Consentimiento Informado (Regla 2.1) si aún no lo acepta
+    if (uiState.isSuccess && usuarioLogueado != null && !usuarioLogueado.consentimientoAceptado) {
+        AlertDialog(
+            onDismissRequest = { /* No permite cerrar sin aceptar */ },
+            title = {
+                Text(
+                    text = "Consentimiento Informado (v1.0)",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Esta aplicación es una herramienta personal de autorregistro y apoyo emocional.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        text = "No reemplaza atención médica ni psicológica profesional, ni constituye un servicio de urgencias con supervisión en tiempo real.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        text = "Al continuar, aceptas el almacenamiento local y sincronizado de tus registros personales.",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = { viewModel.aceptarConsentimiento(usuarioLogueado) },
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryAccent),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Aceptar y Continuar", color = Color.White)
+                }
+            }
+        )
     }
 
     Box(
@@ -52,8 +90,6 @@ fun LoginScreen(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier.fillMaxWidth()
         ) {
-
-            // Título principal con estilo elegante
             Text(
                 text = "Bienvenido/a",
                 fontSize = 32.sp,
@@ -74,7 +110,6 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // Card contenedora del formulario
             Card(
                 shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(containerColor = CardBackground),
@@ -98,12 +133,13 @@ fun LoginScreen(
                         ),
                         modifier = Modifier.fillMaxWidth()
                     )
+
                     Spacer(modifier = Modifier.height(12.dp))
 
                     OutlinedTextField(
                         value = uiState.password,
-                        onValueChange = { viewModel.onPasswordChanged(it)},
-                        placeholder = {Text("Contraseña", color = Color.Gray)},
+                        onValueChange = { viewModel.onPasswordChanged(it) },
+                        placeholder = { Text("Contraseña", color = Color.Gray) },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -114,11 +150,8 @@ fun LoginScreen(
                             focusedContainerColor = SoftBackground,
                             unfocusedContainerColor = SoftBackground
                         ),
-                        modifier= Modifier.fillMaxWidth()
-
+                        modifier = Modifier.fillMaxWidth()
                     )
-
-
 
                     if (uiState.errorMessage != null) {
                         Spacer(modifier = Modifier.height(8.dp))
@@ -131,7 +164,6 @@ fun LoginScreen(
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    // Botón de Ingreso
                     Button(
                         onClick = { viewModel.login() },
                         enabled = !uiState.isLoading,
