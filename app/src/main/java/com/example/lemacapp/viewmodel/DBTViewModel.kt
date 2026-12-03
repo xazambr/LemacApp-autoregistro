@@ -97,7 +97,7 @@ class DBTViewModel(
             if (currentState.idRegistro == 0L) {
                 repository.guardarRegistroDBT(registroBase, registroDBT)
             } else{
-                repository.actualizarRegistroDBT(registroBase, registroDBT)
+                repository.guardarEdicionDBT(registroBase, registroDBT)
             }
 
 

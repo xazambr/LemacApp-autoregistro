@@ -7,8 +7,13 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.lemacapp.data.AppDatabase
 import com.example.lemacapp.model.Registro
-import com.example.lemacapp.ui.uistate.HistorialUiState
+import com.example.lemacapp.model.RegistroAdicciones
+import com.example.lemacapp.model.RegistroAnimo
+import com.example.lemacapp.model.RegistroDBT
+import com.example.lemacapp.model.RegistroNeurodesarrollo
 import com.example.lemacapp.repository.RegistroRepository
+import com.example.lemacapp.ui.uistate.HistorialUiState
+import com.example.lemacapp.util.SessionManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,14 +30,16 @@ class HistorialViewModel(application: Application) : AndroidViewModel(applicatio
         val dao = AppDatabase.getInstance(application).registroDao()
         repository = RegistroRepository(dao)
         observarRegistros()
-        sincronizarHistorial() // Intenta traer cambios remotos al abrir historial
+        sincronizarHistorial()
     }
 
     private fun observarRegistros() {
+        val idUsuario = SessionManager.idUsuarioActual
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
 
-            repository.todosLosRegistros.collect { listaRegistros ->
+            // Aquí se reemplaza todosLosRegistros por obtenerRegistrosDeUsuario(idUsuario)
+            repository.obtenerRegistrosDeUsuario(idUsuario).collect { listaRegistros ->
                 _uiState.update {
                     it.copy(
                         registros = listaRegistros,
@@ -43,12 +50,12 @@ class HistorialViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    // READ remoto (Retrofit GET)
     fun sincronizarHistorial() {
+        val idUsuario = SessionManager.idUsuarioActual
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             try {
-                repository.sincronizarDesdeServidor()
+                repository.sincronizarDesdeServidor(idUsuario)
                 _uiState.update {
                     it.copy(
                         isLoading = false,
@@ -66,17 +73,77 @@ class HistorialViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    // UPDATE (Room + Retrofit PUT con marca "editado")
-    fun actualizarRegistro(registro: Registro) {
+    fun iniciarEdicion(registro: Registro) {
         viewModelScope.launch {
-            repository.editarRegistro(registro)
-            _uiState.update {
-                it.copy(mensajeExito = "Registro actualizado y marcado como editado.")
+            when (registro.ambito) {
+                "ANIMO" -> {
+                    val detalle = repository.obtenerDetalleAnimo(registro.idRegistro)
+                    _uiState.update { it.copy(registroEnEdicion = registro, detalleAnimo = detalle) }
+                }
+                "DBT" -> {
+                    val detalle = repository.obtenerDetalleDBT(registro.idRegistro)
+                    _uiState.update { it.copy(registroEnEdicion = registro, detalleDBT = detalle) }
+                }
+                "ADICCIONES" -> {
+                    val detalle = repository.obtenerDetalleAdicciones(registro.idRegistro)
+                    _uiState.update { it.copy(registroEnEdicion = registro, detalleAdicciones = detalle) }
+                }
+                "NEURODESARROLLO" -> {
+                    val detalle = repository.obtenerDetalleNeuro(registro.idRegistro)
+                    _uiState.update { it.copy(registroEnEdicion = registro, detalleNeuro = detalle) }
+                }
             }
         }
     }
 
-    // DELETE lógico (Room + Retrofit PATCH)
+    fun cancelarEdicion() {
+        _uiState.update {
+            it.copy(
+                registroEnEdicion = null,
+                detalleAnimo = null,
+                detalleDBT = null,
+                detalleAdicciones = null,
+                detalleNeuro = null
+            )
+        }
+    }
+
+    fun confirmarEdicionAnimo(animoEditado: RegistroAnimo) {
+        val registro = _uiState.value.registroEnEdicion ?: return
+        viewModelScope.launch {
+            repository.guardarEdicionAnimo(registro, animoEditado)
+            cancelarEdicion()
+            _uiState.update { it.copy(mensajeExito = "Registro de Ánimo actualizado.") }
+        }
+    }
+
+    fun confirmarEdicionDBT(dbtEditado: RegistroDBT) {
+        val registro = _uiState.value.registroEnEdicion ?: return
+        viewModelScope.launch {
+            repository.guardarEdicionDBT(registro, dbtEditado)
+            cancelarEdicion()
+            _uiState.update { it.copy(mensajeExito = "Registro DBT actualizado.") }
+        }
+    }
+
+    fun confirmarEdicionAdicciones(adiccionesEditado: RegistroAdicciones) {
+        val registro = _uiState.value.registroEnEdicion ?: return
+        viewModelScope.launch {
+            repository.guardarEdicionAdicciones(registro, adiccionesEditado)
+            cancelarEdicion()
+            _uiState.update { it.copy(mensajeExito = "Registro de Adicciones actualizado.") }
+        }
+    }
+
+    fun confirmarEdicionNeuro(neuroEditado: RegistroNeurodesarrollo) {
+        val registro = _uiState.value.registroEnEdicion ?: return
+        viewModelScope.launch {
+            repository.guardarEdicionNeuro(registro, neuroEditado)
+            cancelarEdicion()
+            _uiState.update { it.copy(mensajeExito = "Registro de Neurodesarrollo actualizado.") }
+        }
+    }
+
     fun eliminarRegistro(idRegistro: Long) {
         viewModelScope.launch {
             repository.eliminarRegistro(idRegistro)

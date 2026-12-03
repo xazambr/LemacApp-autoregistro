@@ -1,21 +1,19 @@
 package com.example.lemacapp.data
 
-import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
-import androidx.room.Query
-import androidx.room.Transaction
-import androidx.room.Update
-import com.example.lemacapp.model.Registro
-import com.example.lemacapp.model.RegistroAdicciones
-import com.example.lemacapp.model.RegistroAnimo
-import com.example.lemacapp.model.RegistroDBT
-import com.example.lemacapp.model.RegistroNeurodesarrollo
-import com.example.lemacapp.model.Usuario
+import androidx.room.*
+import com.example.lemacapp.model.*
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface RegistroDAO {
+
+    // --- USUARIOS ---
+    @Query("SELECT * FROM users WHERE alias = :alias AND password = :password LIMIT 1")
+    suspend fun loginUsuario(alias: String, password: String): Usuario?
+
+    // --- CONSULTAS PRINCIPALES (Aisladas por usuario y borrado lógico) ---
+    @Query("SELECT * FROM registros WHERE idUsuario = :idUsuario AND eliminado = 0 ORDER BY fechaHora DESC")
+    fun obtenerRegistrosPorUsuario(idUsuario: String): Flow<List<Registro>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertarRegistroBase(registro: Registro): Long
@@ -23,64 +21,80 @@ interface RegistroDAO {
     @Update
     suspend fun actualizarRegistroBase(registro: Registro)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertarRegistroAnimo(registroAnimo: RegistroAnimo)
-
-    @Transaction
-    suspend fun guardarRegistroAnimoCompleto(registro: Registro, animo: RegistroAnimo) {
-        val idGenerado = insertarRegistroBase(registro)
-        val animoConId = animo.copy(idRegistro = idGenerado)
-        insertarRegistroAnimo(animoConId)
-    }
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertarRegistroAdicciones(registroAdicciones: RegistroAdicciones)
-
-    @Transaction
-    suspend fun guardarRegistroAdiccionesCompleto(registro: Registro, adicciones: RegistroAdicciones) {
-        val idGenerado = insertarRegistroBase(registro)
-        val adiccionesConId = adicciones.copy(idRegistro = idGenerado)
-        insertarRegistroAdicciones(adiccionesConId)
-    }
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertarRegistroNeurodesarrollo(registroNeurodesarrollo: RegistroNeurodesarrollo)
-
-    @Transaction
-    suspend fun guardarRegistroNeurodesarrolloCompleto(registro: Registro, neurodesarrollo: RegistroNeurodesarrollo) {
-        val idGenerado = insertarRegistroBase(registro)
-        val neurodesarrolloConId = neurodesarrollo.copy(idRegistro = idGenerado)
-        insertarRegistroNeurodesarrollo(neurodesarrolloConId)
-    }
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertarRegistroDBT(dbt: RegistroDBT)
-
-    @Update
-    suspend fun actualizarRegistroDBT(dbt: RegistroDBT)
-
-    @Transaction
-    suspend fun guardarRegistroDBTCompleto(registro: Registro, dbt: RegistroDBT) {
-        val id = insertarRegistroBase(registro)
-        insertarRegistroDBT(dbt.copy(idRegistro = id))
-    }
-
-    @Transaction
-    suspend fun actualizarRegistroDBTCompleto(registro: Registro, dbt: RegistroDBT) {
-        actualizarRegistroBase(registro)
-        actualizarRegistroDBT(dbt)
-    }
-
-    @Query("SELECT * FROM registros WHERE eliminado = 0 ORDER BY fechaHora DESC")
-    fun obtenerTodosLosRegistros(): Flow<List<Registro>>
-    @Query("UPDATE registros SET eliminado = 1, ultimaModificacion = :fechaModificacion, sincronizado = 0 WHERE idRegistro = :idRegistro")
-    suspend fun eliminarRegistro(idRegistro: Long, fechaModificacion: Long = System.currentTimeMillis())
-
-    @Query("SELECT * FROM users WHERE alias = :alias AND password = :password LIMIT 1")
-    suspend fun loginUsuario(alias: String, password: String): Usuario?
-
     @Query("UPDATE registros SET eliminado = 1, ultimaModificacion = :fechaUtc, sincronizado = 0 WHERE idRegistro = :idRegistro")
     suspend fun marcarComoEliminado(idRegistro: Long, fechaUtc: Long = System.currentTimeMillis())
 
     @Query("UPDATE registros SET sincronizado = 1 WHERE idRegistro = :idRegistro")
     suspend fun marcarSincronizado(idRegistro: Long)
+
+    @Query("DELETE FROM registros WHERE idRegistro = :id")
+    suspend fun eliminarFisicoPorId(id: Long)
+
+    // --- INSERCIÓN Y ACTUALIZACIÓN DE DETALLES POR ÁMBITO ---
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertarAnimo(animo: RegistroAnimo)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertarAdicciones(adicciones: RegistroAdicciones)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertarNeuro(neuro: RegistroNeurodesarrollo)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertarDBT(dbt: RegistroDBT)
+
+    // --- TRANSACCIONES COMPLETAS (Devuelven el idRegistro generado) ---
+    @Transaction
+    suspend fun guardarRegistroAnimoCompleto(registro: Registro, animo: RegistroAnimo): Long {
+        val idGenerado = insertarRegistroBase(registro)
+        insertarAnimo(animo.copy(idRegistro = idGenerado))
+        return idGenerado
+    }
+
+    @Transaction
+    suspend fun guardarRegistroAdiccionesCompleto(registro: Registro, adicciones: RegistroAdicciones): Long {
+        val idGenerado = insertarRegistroBase(registro)
+        insertarAdicciones(adicciones.copy(idRegistro = idGenerado))
+        return idGenerado
+    }
+
+    @Transaction
+    suspend fun guardarRegistroNeurodesarrolloCompleto(registro: Registro, neuro: RegistroNeurodesarrollo): Long {
+        val idGenerado = insertarRegistroBase(registro)
+        insertarNeuro(neuro.copy(idRegistro = idGenerado))
+        return idGenerado
+    }
+
+    @Transaction
+    suspend fun guardarRegistroDBTCompleto(registro: Registro, dbt: RegistroDBT): Long {
+        val idGenerado = insertarRegistroBase(registro)
+        insertarDBT(dbt.copy(idRegistro = idGenerado))
+        return idGenerado
+    }
+
+    // --- LECTURA DE DETALLES POR ID ---
+    @Query("SELECT * FROM registros_animo WHERE idRegistro = :idRegistro LIMIT 1")
+    suspend fun obtenerAnimoPorId(idRegistro: Long): RegistroAnimo?
+
+    @Query("SELECT * FROM registros_dbt WHERE idRegistro = :idRegistro LIMIT 1")
+    suspend fun obtenerDBTPorId(idRegistro: Long): RegistroDBT?
+
+    @Query("SELECT * FROM registros_adicciones WHERE idRegistro = :idRegistro LIMIT 1")
+    suspend fun obtenerAdiccionesPorId(idRegistro: Long): RegistroAdicciones?
+
+    @Query("SELECT * FROM registros_neurodesarrollo WHERE idRegistro = :idRegistro LIMIT 1")
+    suspend fun obtenerNeuroPorId(idRegistro: Long): RegistroNeurodesarrollo?
+
+    // --- ACTUALIZAR DETALLE (Con REPLACE para crearlo si venía solo desde MockAPI) ---
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun actualizarAnimo(animo: RegistroAnimo)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun actualizarDBT(dbt: RegistroDBT)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun actualizarAdicciones(adicciones: RegistroAdicciones)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun actualizarNeuro(neuro: RegistroNeurodesarrollo)
 }
