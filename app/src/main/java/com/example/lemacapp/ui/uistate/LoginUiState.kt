@@ -8,5 +8,7 @@ data class LoginUiState(
     val isLoading: Boolean = false,
     val isSuccess: Boolean = false,
     val userLoggedIn: Usuario? = null,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val consentimientoAceptado: Boolean= false,
+    val mostrarDialogoConsentimiento: Boolean= false
 )

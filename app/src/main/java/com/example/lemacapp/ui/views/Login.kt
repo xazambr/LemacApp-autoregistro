@@ -22,6 +22,13 @@ import com.example.lemacapp.ui.theme.PrimaryText
 import com.example.lemacapp.ui.theme.SecondaryText
 import com.example.lemacapp.ui.theme.SoftBackground
 import com.example.lemacapp.viewmodel.LoginViewModel
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -29,6 +36,8 @@ fun LoginScreen(
     viewModel: LoginViewModel,
     onLoginSuccess: (String) -> Unit = {}
 ) {
+
+
     val uiState by viewModel.uiState.collectAsState()
     val usuarioLogueado = uiState.userLoggedIn
 
@@ -165,8 +174,9 @@ fun LoginScreen(
                     Spacer(modifier = Modifier.height(24.dp))
 
                     Button(
+
                         onClick = { viewModel.login() },
-                        enabled = !uiState.isLoading,
+                        enabled = !uiState.isLoading && uiState.consentimientoAceptado,
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = PrimaryAccent,
@@ -190,9 +200,24 @@ fun LoginScreen(
                                 color = Color.White
                             )
                         }
+
+
                     }
+
+
                 }
             }
+        }
+        if (uiState.mostrarDialogoConsentimiento) {
+            ConsentimientoDialog(
+                onDismiss = { viewModel.toggleDialogoConsentimiento(false) },
+                onAceptar = {
+                    viewModel.onConsentimientoChange(true)
+                    viewModel.toggleDialogoConsentimiento(false)
+
+
+                }
+            )
         }
     }
 }
