@@ -51,30 +51,43 @@ class RegistroRepository(
 
     // 3. CREATE (Sincroniza ID con MockAPI para evitar duplicados)
     suspend fun guardarRegistroAnimo(registro: Registro, animo: RegistroAnimo) {
-        val idLocal = registroDAO.guardarRegistroAnimoCompleto(registro, animo)
-        sincronizarCreacionRemota(registro, idLocal) { nuevoId ->
+        val registroConUsuario = asignarUsuarioActivo(registro)
+        val idLocal = registroDAO.guardarRegistroAnimoCompleto(registroConUsuario, animo)
+        sincronizarCreacionRemota(registroConUsuario, idLocal) { nuevoId ->
             registroDAO.insertarAnimo(animo.copy(idRegistro = nuevoId))
         }
     }
 
     suspend fun guardarRegistroAdicciones(registro: Registro, adicciones: RegistroAdicciones) {
-        val idLocal = registroDAO.guardarRegistroAdiccionesCompleto(registro, adicciones)
-        sincronizarCreacionRemota(registro, idLocal) { nuevoId ->
+        val registroConUsuario = asignarUsuarioActivo(registro)
+        val idLocal = registroDAO.guardarRegistroAdiccionesCompleto(registroConUsuario, adicciones)
+        sincronizarCreacionRemota(registroConUsuario, idLocal) { nuevoId ->
             registroDAO.insertarAdicciones(adicciones.copy(idRegistro = nuevoId))
         }
     }
 
     suspend fun guardarRegistroNeurodesarrollo(registro: Registro, neurodesarrollo: RegistroNeurodesarrollo) {
-        val idLocal = registroDAO.guardarRegistroNeurodesarrolloCompleto(registro, neurodesarrollo)
-        sincronizarCreacionRemota(registro, idLocal) { nuevoId ->
+        val registroConUsuario = asignarUsuarioActivo(registro)
+        val idLocal = registroDAO.guardarRegistroNeurodesarrolloCompleto(registroConUsuario, neurodesarrollo)
+        sincronizarCreacionRemota(registroConUsuario, idLocal) { nuevoId ->
             registroDAO.insertarNeuro(neurodesarrollo.copy(idRegistro = nuevoId))
         }
     }
 
     suspend fun guardarRegistroDBT(registro: Registro, dbt: RegistroDBT) {
-        val idLocal = registroDAO.guardarRegistroDBTCompleto(registro, dbt)
-        sincronizarCreacionRemota(registro, idLocal) { nuevoId ->
+        val registroConUsuario = asignarUsuarioActivo(registro)
+        val idLocal = registroDAO.guardarRegistroDBTCompleto(registroConUsuario, dbt)
+        sincronizarCreacionRemota(registroConUsuario, idLocal) { nuevoId ->
             registroDAO.insertarDBT(dbt.copy(idRegistro = nuevoId))
+        }
+    }
+
+    private fun asignarUsuarioActivo(registro: Registro): Registro {
+        val idActivo = com.example.lemacapp.util.SessionManager.idUsuarioActual
+        return if (idActivo.isNotBlank()) {
+            registro.copy(idUsuario = idActivo)
+        } else {
+            registro
         }
     }
 
